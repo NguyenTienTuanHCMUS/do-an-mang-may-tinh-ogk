@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Các con của tôi</h1>
+<div class="grid">
+  {% for c in children %}
+  <a class="card child" href="/children/{{ c.id }}">
+    <h2>{{ c.name }} <small>sinh {{ c.birth_year }}</small></h2>
+    <div class="meter"><span style="width: {{ [100, (c.used_min * 100 // c.quota_min) if c.quota_min else 100] | min }}%"></span></div>
+    <p>Hôm nay: <b>{{ c.used_min }}</b> / {{ c.quota_min }} phút</p>
+    {% for d in c.devices %}
+      <p class="muted"><span class="dot {{ 'on' if d.online else 'off' }}"></span>{{ d.name }} —
+        {{ 'đang trực tuyến' if d.online else 'ngoại tuyến' }}</p>
+    {% else %}
+      <p class="muted">Chưa ghép thiết bị nào.</p>
+    {% endfor %}
+    {% if c.pending %}<p class="badge">{{ c.pending }} yêu cầu đang chờ trả lời</p>{% endif %}
+  </a>
+  {% else %}
+  <p class="muted">Chưa có hồ sơ nào. Hãy thêm con ở bên dưới.</p>
+  {% endfor %}
+</div>
+
+<section class="card">
+  <h2>Thêm hồ sơ trẻ</h2>
+  <form method="post" action="/children" class="row">
+    <input type="hidden" name="csrf_token" value="{{ csrf }}">
+    <label>Tên gọi <input type="text" name="name" maxlength="40" required></label>
+    <label>Năm sinh <input type="number" name="birth_year" min="{{ year - 18 }}" max="{{ year - 3 }}" required></label>
+    <button class="primary">Thêm</button>
+  </form>
+  <p class="muted">Hồ sơ mới dùng chính sách mặc định cho trẻ 6–11 tuổi: 90 phút ngày thường, 120 phút cuối tuần,
+    được dùng 07:00–21:00, chặn mạng xã hội, trò chơi trực tuyến và nội dung không phù hợp lứa tuổi.</p>
+</section>
+{% endblock %}

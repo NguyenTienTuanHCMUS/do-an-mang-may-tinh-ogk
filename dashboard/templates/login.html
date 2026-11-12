@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Đăng nhập — OGK{% endblock %}
+{% block content %}
+<section class="card narrow">
+  <h1>Đăng nhập phụ huynh</h1>
+  {% if error %}<div class="flash bad">{{ error }}</div>{% endif %}
+  <form method="post" action="/login" autocomplete="on">
+    <input type="hidden" name="pre" value="{{ pre }}">
+    <label>Email <input type="email" name="email" required autofocus></label>
+    <label>Mật khẩu <input type="password" name="password" required></label>
+    <button class="primary">Đăng nhập</button>
+  </form>
+  <p class="muted">Chưa có tài khoản? <a href="/register">Đăng ký</a></p>
+</section>
+{% endblock %}

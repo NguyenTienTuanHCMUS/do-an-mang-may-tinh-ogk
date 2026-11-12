@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}OGK — Đồng hành cùng con{% endblock %}</title>
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="/">🧭 OGK <small>Đồng hành cùng con</small></a>
+  {% if parent %}
+  <nav>
+    {% if parent.role == 'admin' %}<a href="/admin">Quản trị</a>{% endif %}
+    <span class="who">{{ parent.display_name }}</span>
+    <form method="post" action="/logout" class="inline">
+      <input type="hidden" name="csrf_token" value="{{ csrf }}">
+      <button class="link">Đăng xuất</button>
+    </form>
+  </nav>
+  {% endif %}
+</header>
+<main>
+  {% if msg %}<div class="flash ok">{{ msg }}</div>{% endif %}
+  {% if err %}<div class="flash bad">{{ err }}</div>{% endif %}
+  {% block content %}{% endblock %}
+</main>
+<footer>Công cụ đồng hành, không phải phần mềm theo dõi lén. Trẻ luôn thấy biểu tượng ở khay hệ thống và xem được cùng báo cáo với ba mẹ.</footer>
+<script src="/static/app.js"></script>
+</body>
+</html>

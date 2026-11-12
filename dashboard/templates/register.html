@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Đăng ký — OGK{% endblock %}
+{% block content %}
+<section class="card narrow">
+  <h1>Đăng ký tài khoản phụ huynh</h1>
+  {% if error %}<div class="flash bad">{{ error }}</div>{% endif %}
+  <form method="post" action="/register">
+    <input type="hidden" name="pre" value="{{ pre }}">
+    <label>Email <input type="email" name="email" value="{{ email or '' }}" required></label>
+    <label>Tên hiển thị với con (ví dụ: Mẹ Lan)
+      <input type="text" name="display_name" value="{{ display_name or '' }}" maxlength="60" required></label>
+    <label>Mật khẩu (tối thiểu 10 ký tự) <input type="password" name="password" minlength="10" required></label>
+    <label>Nhập lại mật khẩu <input type="password" name="password2" minlength="10" required></label>
+    <button class="primary">Tạo tài khoản</button>
+  </form>
+  <p class="muted">Phạm vi sử dụng hợp pháp: chỉ dùng cho con chưa thành niên của chính bạn, trên máy của gia đình,
+    và trẻ phải được biết. Không dùng để theo dõi người lớn.</p>
+  <p class="muted">Đã có tài khoản? <a href="/login">Đăng nhập</a></p>
+</section>
+{% endblock %}

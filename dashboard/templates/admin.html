@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Quản trị — OGK{% endblock %}
+{% block content %}
+<h1>Quản trị hệ thống</h1>
+<p class="muted">Vai trò admin chỉ quản lý tài khoản và xem số liệu tổng. Admin không xem được dữ liệu sử dụng của bất kỳ trẻ nào.</p>
+<div class="grid">
+  <section class="card stat"><h3>Thiết bị đang ghép</h3><p class="big">{{ stats.devices }}</p></section>
+  <section class="card stat"><h3>Sự kiện đang lưu</h3><p class="big">{{ stats.events }}</p></section>
+  <section class="card stat"><h3>Tên miền đã phân loại</h3><p class="big">{{ stats.categories }}</p></section>
+</div>
+<section class="card">
+  <h2>Tài khoản</h2>
+  <div class="scroll"><table>
+    <thead><tr><th>Email</th><th>Tên</th><th>Vai trò</th><th>Số trẻ</th><th>Trạng thái</th><th></th></tr></thead>
+    {% for item in parents %}{% set p = item.p %}
+    <tr><td>{{ p.email }}</td><td>{{ p.display_name }}</td><td>{{ p.role }}</td><td>{{ item.children }}</td>
+      <td>{{ 'Vô hiệu hóa' if p.disabled else ('Khóa tạm' if item.locked else 'Hoạt động') }}</td>
+      <td>{% if p.id != parent.id %}
+        <form method="post" action="/admin/parents/{{ p.id }}/toggle" class="inline">
+          <input type="hidden" name="csrf_token" value="{{ csrf }}">
+          <button class="link">{{ 'Kích hoạt lại' if p.disabled else 'Vô hiệu hóa' }}</button></form>{% endif %}</td></tr>
+    {% endfor %}
+  </table></div>
+</section>
+{% endblock %}

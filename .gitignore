@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.pyc
+# Bí mật và dữ liệu sinh ra khi chạy — KHÔNG đưa lên kho mã
+server/.env
+server/data/
+agent/.dev/
+.pytest_cache/
+# Đề bài của giảng viên — không đưa lên kho mã
+QuanLyMayTinhTreEm.docx
+~$*.docx
