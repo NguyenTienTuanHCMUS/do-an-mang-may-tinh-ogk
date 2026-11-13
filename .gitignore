@@ -9,3 +9,6 @@ agent/.dev/
 # Đề bài của giảng viên — không đưa lên kho mã
 QuanLyMayTinhTreEm.docx
 ~$*.docx
+OGK-Agent.zip
+build/
+dist/

@@ -4,7 +4,7 @@ import contextlib
 import logging
 
 from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from . import __version__, api, config, web
@@ -63,6 +63,18 @@ async def security_middleware(request: Request, call_next):
 @app.get("/healthz")
 def healthz():
     return {"ok": True, "version": __version__}
+
+
+SETUP_FILE = config.ROOT_DIR / "dist" / "OGK-Setup.exe"
+
+
+@app.get("/download/OGK-Setup.exe")
+def download_setup():
+    """Bộ cài cho máy của trẻ (tạo bằng tools/build_exe.py). Không chứa bí mật nên tải không cần đăng nhập."""
+    if not SETUP_FILE.exists():
+        return JSONResponse({"detail": "Chưa có bộ cài. Chạy tools/build_exe.py trên máy chủ."}, status_code=404)
+    return FileResponse(SETUP_FILE, media_type="application/vnd.microsoft.portable-executable",
+                        filename="OGK-Setup.exe")
 
 
 app.mount("/static", StaticFiles(directory=str(config.ROOT_DIR / "dashboard" / "static")), name="static")

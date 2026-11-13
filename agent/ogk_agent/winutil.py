@@ -349,8 +349,8 @@ class WinPlatform:
             return False
 
     def tray_cmdline(self) -> str:
-        pythonw = Path(sys.executable).with_name("pythonw.exe")
-        return f'"{pythonw}" "{self.agent_dir / "tray_main.pyw"}"'
+        from .paths import command
+        return command("tray", base=self.agent_dir)
 
     def launch_tray(self) -> bool:
         return self.launch_in_session(self.tray_cmdline())

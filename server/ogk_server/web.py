@@ -315,6 +315,7 @@ def child_page(child_id: int, request: Request, tab: str = "report", page: int =
             EnrollCode.child_id == child.id, EnrollCode.used_at == 0, EnrollCode.expires_at > time.time())
             .order_by(EnrollCode.created_at.desc()))
         data.update(devices=[_device_view(d) for d in devs], code=code, fingerprint=cert_fingerprint(),
+                    setup_available=(config.ROOT_DIR / "dist" / "OGK-Setup.exe").exists(),
                     server_url=str(request.base_url).rstrip("/"),
                     code_minutes=(int(code.expires_at - time.time()) // 60 + 1) if code else 0)
     elif tab == "requests":

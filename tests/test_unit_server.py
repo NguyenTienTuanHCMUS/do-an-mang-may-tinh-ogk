@@ -76,3 +76,14 @@ def test_retention_job_deletes_data_older_than_90_days():
         purge_old_data(db)
         left = [e.uid for e in db.query(Event).filter(Event.child_id == 999999)]
     assert left == ["new-event-0001"]
+
+
+def test_setup_download_is_public_and_404_when_not_built(tmp_path, monkeypatch):
+    from conftest import new_client
+    from ogk_server import main
+    monkeypatch.setattr(main, "SETUP_FILE", tmp_path / "OGK-Setup.exe")
+    assert new_client().get("/download/OGK-Setup.exe").status_code == 404
+    (tmp_path / "OGK-Setup.exe").write_bytes(b"MZ-gia-lap")
+    r = new_client().get("/download/OGK-Setup.exe")
+    assert r.status_code == 200 and r.content == b"MZ-gia-lap"
+    assert "attachment" in r.headers["content-disposition"]

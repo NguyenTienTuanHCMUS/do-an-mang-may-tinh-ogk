@@ -96,68 +96,27 @@ def cmd_tray(_args) -> None:
 
 def cmd_install(args) -> None:
     _need_admin()
-    import winreg
-    from . import service, winutil
+    from . import installer, winutil
+    from .paths import command
     directory = data_dir()
     winutil.secure_data_dir(directory)  # ACL: chỉ SYSTEM và Administrators được ghi
     if args.prepare_only:
         print(f"Đã tạo thư mục dữ liệu {directory} với ACL an toàn.")
         return
-    if service.service_state() != "chưa cài":
-        service.remove_service()
-        time.sleep(2)
-    service.install_service(sys.executable, AGENT_DIR / "service_main.py")
+    installer.stop_running(AGENT_DIR)
     # Tray UI tự chạy khi bất kỳ người dùng nào đăng nhập (HKLM Run) — "start with Windows".
-    pythonw = Path(sys.executable).with_name("pythonw.exe")
-    with winreg.CreateKey(winreg.HKEY_LOCAL_MACHINE, winutil.RUN_KEY) as key:
-        winreg.SetValueEx(key, "OGKTray", 0, winreg.REG_SZ, f'"{pythonw}" "{AGENT_DIR / "tray_main.pyw"}"')
-    import win32serviceutil
-    win32serviceutil.StartService(winutil.SERVICE_NAME)
-    print("Đã cài dịch vụ OGKAgent (tự khởi động cùng Windows) và Tray UI (tự chạy khi đăng nhập).")
-    print("Biểu tượng la bàn sẽ xuất hiện ở khay hệ thống trong vài giây.")
+    installer.register(command("service"), command("tray"))
 
 
 def cmd_uninstall(args) -> None:
     """Gỡ cài đặt hợp pháp: nhập mật khẩu phụ huynh ngay trên máy trẻ; máy chủ ghi sự kiện gỡ."""
     _need_admin()
-    import winreg
-    from . import service, winutil
-    from .client import ServerClient
-    from .store import Store
-    directory = data_dir()
-    store = Store(directory / "agent.sqlite3")
-    client = ServerClient(store, directory)
-    if client.paired:
-        password = getpass.getpass("Mật khẩu tài khoản phụ huynh: ")
-        try:
-            client.request("POST", "/api/device/uninstall", {"password": password})
-            print("Máy chủ đã xác nhận và ghi nhận sự kiện gỡ cài đặt.")
-        except Exception as exc:
-            if not args.offline:
-                sys.exit(f"Không gỡ được: {exc}\n(Nếu máy chủ không còn hoạt động, thêm --offline để gỡ "
-                         "bằng quyền Administrator; việc này được ghi vào Windows Event Log.)")
-            subprocess.run(["eventcreate", "/T", "WARNING", "/ID", "900", "/L", "APPLICATION", "/SO", "OGKAgent",
-                            "/D", "OGK-Agent bị gỡ ngoại tuyến bằng quyền Administrator."], capture_output=True)
-    original = store.get("dns_original", {})
-    store.close()
-    service.remove_service()
-    winutil.restore_dns(original)
-    winutil.firewall_remove()
+    from . import installer
+    password = getpass.getpass("Mật khẩu tài khoản phụ huynh: ") if installer.is_paired() else None
     try:
-        with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, winutil.RUN_KEY, 0, winreg.KEY_SET_VALUE) as key:
-            winreg.DeleteValue(key, "OGKTray")
-    except OSError:
-        pass
-    import psutil
-    for proc in psutil.process_iter(["name", "cmdline"]):  # đóng Tray UI đang chạy
-        if (proc.info["name"] or "").lower().startswith("pythonw") and "tray_main.pyw" in " ".join(
-                proc.info["cmdline"] or []):
-            proc.kill()
-    if args.purge:
-        import shutil
-        shutil.rmtree(directory, ignore_errors=True)
-        print("Đã xóa dữ liệu cục bộ của agent.")
-    print("Đã gỡ OGK-Agent: dịch vụ, Tray UI, luật tường lửa; DNS đã trả về như cũ.")
+        installer.uninstall(password, args.offline, args.purge, AGENT_DIR)
+    except installer.InstallError as exc:
+        sys.exit(f"Không gỡ được: {exc}")
 
 
 def cmd_status(_args) -> None:

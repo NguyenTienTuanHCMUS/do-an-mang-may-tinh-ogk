@@ -209,7 +209,12 @@
   {% if code %}
   <p>Mã ghép (còn khoảng {{ code_minutes }} phút):</p>
   <p class="code">{{ code.code }}</p>
-  <p>Trên máy của con, chạy bộ cài agent với quyền Administrator rồi nhập:</p>
+  {% if setup_available %}
+  <p>Trên máy của con, mở trình duyệt tải bộ cài:
+    <a class="mono wrap" href="{{ server_url }}/download/OGK-Setup.exe">{{ server_url }}/download/OGK-Setup.exe</a>.
+    Bấm đúp tệp vừa tải, chọn <b>Yes</b> khi Windows hỏi quyền, rồi nhập mã ghép. Địa chỉ máy chủ và dấu vân tay đã điền sẵn.</p>
+  {% endif %}
+  <p>Thông tin để ghép (bộ cài <code>OGK-Setup.exe</code> hoặc <code>agent\install.ps1</code>):</p>
   <table>
     <tr><td>Địa chỉ máy chủ</td><td class="mono">{{ server_url }}</td></tr>
     <tr><td>Mã ghép</td><td class="mono">{{ code.code }}</td></tr>

@@ -24,9 +24,10 @@ MÁY CỦA TRẺ (Windows 10/11)                      MÁY CHỦ (LAN hoặc VPS
 | `dashboard/` | Giao diện web của phụ huynh (Jinja2 + JS thuần, không tải gì từ bên thứ ba) |
 | `agent/` | OGK-Agent: dịch vụ Windows + Tray UI cho trẻ + bộ cài |
 | `data/domain_categories.csv` | Bảng phân loại 242 tên miền theo 6 nhóm |
-| `tests/` | 33 unit test + 9 kịch bản tích hợp, `tests/data/test_domains.csv` là bộ tên miền nghiệm thu |
+| `tests/` | 34 unit test + 9 kịch bản tích hợp, `tests/data/test_domains.csv` là bộ tên miền nghiệm thu |
 | `docs/` | PRIVACY, THREATMODEL, AI_USAGE, bản nháp báo cáo và phụ lục M1–M6 |
 | `tools/measure.py` | Đo độ trễ DNS (p50/p95), CPU/RAM của agent cho phụ lục M4 |
+| `tools/build_exe.py` | Đóng gói bộ cài `dist/OGK-Setup.exe` cho máy trẻ |
 
 ---
 
@@ -56,7 +57,30 @@ Từ điện thoại cùng mạng LAN: `https://<IP máy chủ>:8443/`. Nếu Wi
 | Phụ huynh | `demo@ogk.local` | `DemoParent#2026` |
 | Quản trị viên | `admin@ogk.local` | `AdminOGK#2026` |
 
-### 1.2. Máy của trẻ
+### 1.2. Máy của trẻ — cách dễ nhất: bộ cài `OGK-Setup.exe` (không cần Python, không cần dòng lệnh)
+
+**Trên máy chủ, tạo bộ cài một lần** (và tạo lại mỗi khi sửa code agent):
+
+```powershell
+.venv\Scripts\python -m pip install pyinstaller
+.venv\Scripts\python tools\build_exe.py --server https://<IP máy chủ>:8443
+```
+
+Kết quả là `dist\OGK-Setup.exe` (~58 MB), đã điền sẵn địa chỉ máy chủ và dấu vân tay chứng chỉ.
+Server tự phục vụ tệp này tại `https://<IP máy chủ>:8443/download/OGK-Setup.exe` (đường dẫn cũng hiện trong tab **Thiết bị**).
+
+**Trên máy của trẻ:**
+1. Mở trình duyệt vào đường dẫn tải trên (chấp nhận cảnh báo chứng chỉ tự ký), hoặc chép tệp bằng USB.
+2. Bấm đúp `OGK-Setup.exe` → **Yes** ở hộp UAC (cần mật khẩu quản trị nếu đang ở tài khoản thường).
+   Windows SmartScreen có thể báo "Windows protected your PC" vì tệp chưa ký số: chọn **More info → Run anyway**.
+3. Nhập **mã ghép** trên dashboard, tick ô xác nhận → **Cài đặt**.
+
+Gỡ: **Settings → Apps → OGK Agent → Uninstall** (hoặc chạy lại `OGK-Setup.exe`), nhập mật khẩu phụ huynh.
+
+> Phần mềm diệt virus đôi khi nhận nhầm tệp do PyInstaller tạo (chưa ký số) là đáng ngờ. Trong môi trường lab có thể
+> thêm ngoại lệ; khi phát hành thật cần chứng chỉ ký mã (code signing).
+
+### 1.2a. Máy của trẻ — cài bằng script PowerShell (cần Python)
 
 1. Trên dashboard: vào hồ sơ của con → tab **Thiết bị** → tick ô đồng ý → **Tạo mã ghép** (hạn 10 phút).
    Trang hiện 3 thông tin: địa chỉ máy chủ, mã ghép 8 ký tự, dấu vân tay chứng chỉ.

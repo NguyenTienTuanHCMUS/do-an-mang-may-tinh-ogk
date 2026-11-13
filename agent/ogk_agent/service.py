@@ -69,8 +69,8 @@ def run_as_service() -> None:
     servicemanager.StartServiceCtrlDispatcher()
 
 
-def install_service(python_exe: str, script: Path) -> None:
-    binpath = f'"{python_exe}" "{script}"'
+def install_service(binpath: str) -> None:
+    """binpath: dòng lệnh SCM chạy, ví dụ '"C:\\...\\ogk-agent.exe" service' (xem paths.command)."""
     scm = win32service.OpenSCManager(None, None, win32service.SC_MANAGER_ALL_ACCESS)
     try:
         svc = win32service.CreateService(
