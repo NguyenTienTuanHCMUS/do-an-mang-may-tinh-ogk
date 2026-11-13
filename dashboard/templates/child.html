@@ -1,98 +1,179 @@
 {% extends "base.html" %}
+{% import "_ui.html" as ui %}
 {% block title %}{{ child.name }} — OGK{% endblock %}
-{% set tabs = [('report','Báo cáo'),('time','Thời gian'),('apps','Ứng dụng'),('web','Website'),
-               ('devices','Thiết bị'),('requests','Yêu cầu'),('audit','Nhật ký'),('data','Dữ liệu')] %}
+{% set tabs = [('report','Báo cáo','chart'),('time','Thời gian','clock'),('apps','Ứng dụng','apps'),('web','Website','globe'),
+               ('devices','Thiết bị','laptop'),('requests','Yêu cầu','inbox'),('audit','Nhật ký','history'),('data','Dữ liệu','database')] %}
+{% set state_text = {'ok':'đang dùng bình thường','grace':'sắp khóa','locked':'đang khóa','unpaired':'chưa ghép','init':'đang khởi động'} %}
+{% set reason_text = {'quota':'hết hạn mức','schedule':'ngoài lịch','parent':'phụ huynh khóa'} %}
 {% block content %}
-<p><a href="/">← Các con của tôi</a></p>
-<h1>{{ child.name }} <small>sinh {{ child.birth_year }} · chính sách phiên bản {{ policy_version }}</small></h1>
-<nav class="tabs">
-  {% for key, label in tabs %}
-  <a href="/children/{{ child.id }}?tab={{ key }}" class="{{ 'active' if tab == key }}">{{ label }}
-    {% if key == 'requests' and pending %}<span class="pill">{{ pending }}</span>{% endif %}</a>
+<a class="back" href="/">{{ ui.icon("arrow-left") }}Các con của tôi</a>
+<div class="page-head">
+  {{ ui.avatar(child.name, child.id, "lg") }}
+  <div class="titles">
+    <h1>{{ child.name }}</h1>
+    <div class="meta">
+      <span class="badge">Sinh năm {{ child.birth_year }}</span>
+      <span class="badge brand">{{ ui.icon("shield") }}Chính sách phiên bản {{ policy_version }}</span>
+      {% if pending %}<a class="badge warn" href="?tab=requests">{{ ui.icon("message") }}{{ pending }} yêu cầu đang chờ</a>{% endif %}
+    </div>
+  </div>
+</div>
+
+<nav class="tabs" aria-label="Mục">
+  {% for key, label, ic in tabs %}
+  <a href="/children/{{ child.id }}?tab={{ key }}" class="{{ 'active' if tab == key }}" {% if tab == key %}aria-current="page"{% endif %}>
+    {{ ui.icon(ic) }}{{ label }}{% if key == 'requests' and pending %}<span class="count">{{ pending }}</span>{% endif %}</a>
   {% endfor %}
 </nav>
 
-{# ============ BÁO CÁO ============ #}
+{# =================== BÁO CÁO =================== #}
 {% if tab == 'report' %}
-<div class="grid">
-  <section class="card stat"><h3>Hôm nay</h3><p class="big">{{ rep.today_minutes }}<small> / {{ quota_min }} phút</small></p>
-    <div class="meter"><span style="width: {{ [100, (rep.today_minutes * 100 // quota_min) if quota_min else 100] | min }}%"></span></div></section>
-  <section class="card stat"><h3>7 ngày qua</h3><p class="big">{{ rep.week_minutes }}<small> phút</small></p></section>
-  <section class="card stat"><h3>Số lần bị chặn</h3><p class="big">{{ rep.blocked_today }}<small> hôm nay · {{ rep.blocked_week }} trong tuần</small></p></section>
+{% set pct = (rep.today_minutes * 100 // quota_min) if quota_min else 100 %}
+<div class="stats">
+  <section class="card stat">
+    <span class="stat-icon">{{ ui.icon("clock") }}</span>
+    <div class="stat-main">
+      <div class="stat-label">Hôm nay</div>
+      <div class="stat-value">{{ rep.today_minutes }}<small> / {{ quota_min }} phút</small></div>
+      <div class="meter {{ 'bad' if pct >= 100 else ('warn' if pct >= 80) }}"><span style="width: {{ [100, pct] | min }}%"></span></div>
+    </div>
+  </section>
+  <section class="card stat">
+    <span class="stat-icon good">{{ ui.icon("chart") }}</span>
+    <div class="stat-main">
+      <div class="stat-label">7 ngày qua</div>
+      <div class="stat-value">{{ rep.week_minutes }}<small> phút</small></div>
+      <div class="muted small">Trung bình {{ rep.week_minutes // 7 }} phút/ngày</div>
+    </div>
+  </section>
+  <section class="card stat">
+    <span class="stat-icon bad">{{ ui.icon("ban") }}</span>
+    <div class="stat-main">
+      <div class="stat-label">Lần bị chặn</div>
+      <div class="stat-value">{{ rep.blocked_today }}<small> hôm nay</small></div>
+      <div class="muted small">{{ rep.blocked_week }} lần trong 7 ngày</div>
+    </div>
+  </section>
 </div>
+
+{% set qwd, qwe = body.quota.weekday_min, body.quota.weekend_min %}
+{% set cmax = [max_daily, qwd, qwe, 1] | max %}
 <section class="card">
-  <h2>Thời lượng theo ngày</h2>
-  <div class="bars">
+  <div class="card-head">
+    <h2>{{ ui.icon("chart") }}Thời lượng theo ngày</h2>
+    <div class="legend"><span><i></i>Đã dùng (phút)</span><span><i class="q"></i>Hạn mức</span><span><i class="o"></i>Vượt hạn mức</span></div>
+  </div>
+  <div class="chart">
     {% for d in rep.daily %}
-    <div class="bar"><b>{{ d.minutes }}</b><span style="height: {{ d.minutes * 100 // max_daily }}%"></span><i>{{ d.label }}</i></div>
+    {% set q = qwe if d.label[:2] in ('T7', 'CN') else qwd %}
+    <div class="col">
+      <span class="quota" style="bottom: {{ q * 100 / cmax }}%" title="Hạn mức {{ q }} phút"></span>
+      <span class="val">{{ d.minutes }}</span>
+      <span class="bar {{ 'over' if d.minutes > q }} {{ 'today' if loop.last }}" style="height: {{ d.minutes * 100 / cmax }}%"
+            title="{{ d.label }}: {{ d.minutes }} phút"></span>
+    </div>
     {% endfor %}
   </div>
+  <div class="chart-labels">{% for d in rep.daily %}<span>{{ 'Hôm nay' if loop.last else d.label }}</span>{% endfor %}</div>
 </section>
+
+{% set wq = qwd * 5 + qwe * 2 %}
+{% set wmax = [max_weekly, wq, 1] | max %}
 <section class="card">
-  <h2>Thời lượng theo tuần</h2>
-  <div class="bars">
+  <div class="card-head"><h2>{{ ui.icon("chart") }}Thời lượng theo tuần</h2>
+    <span class="muted small">Hạn mức tối đa {{ wq }} phút/tuần</span></div>
+  <div class="chart">
     {% for w in rep.weekly %}
-    <div class="bar wide"><b>{{ w.minutes }}</b><span style="height: {{ w.minutes * 100 // max_weekly }}%"></span><i>{{ w.label }}</i></div>
+    <div class="col">
+      <span class="quota" style="bottom: {{ wq * 100 / wmax }}%"></span>
+      <span class="val">{{ w.minutes }}</span>
+      <span class="bar {{ 'today' if loop.last }}" style="height: {{ w.minutes * 100 / wmax }}%"></span>
+    </div>
     {% endfor %}
   </div>
+  <div class="chart-labels">{% for w in rep.weekly %}<span>{{ 'Tuần này' if loop.last else w.label }}</span>{% endfor %}</div>
 </section>
+
 <div class="grid">
   <section class="card">
-    <h2>Top 10 ứng dụng</h2>
-    <table>{% for a in rep.top_apps %}<tr><td>{{ loop.index }}. {{ a.name }}</td><td class="num">{{ a.minutes }} phút</td></tr>
-      {% else %}<tr><td class="muted">Chưa có dữ liệu.</td></tr>{% endfor %}</table>
+    <div class="card-head"><h2>{{ ui.icon("apps") }}Top 10 ứng dụng</h2></div>
+    {% if rep.top_apps %}{% set top = [rep.top_apps[0].minutes, 0.1] | max %}
+    <ol class="rank">{% for a in rep.top_apps %}
+      <li><span class="n">{{ loop.index }}</span><span class="name" title="{{ a.name }}">{{ a.name }}</span><span class="v">{{ a.minutes }} phút</span>
+        <span class="track"><span style="width: {{ a.minutes * 100 / top }}%"></span></span></li>{% endfor %}</ol>
+    {% else %}{{ ui.empty("apps", "Chưa có dữ liệu") }}{% endif %}
   </section>
   <section class="card">
-    <h2>Top 10 tên miền</h2>
-    <table>{% for a in rep.top_domains %}<tr><td>{{ loop.index }}. {{ a.name }}</td><td class="num">{{ a.count }} lượt</td></tr>
-      {% else %}<tr><td class="muted">Chưa có dữ liệu.</td></tr>{% endfor %}</table>
+    <div class="card-head"><h2>{{ ui.icon("globe") }}Top 10 trang web</h2></div>
+    {% if rep.top_domains %}{% set top = [rep.top_domains[0].count, 1] | max %}
+    <ol class="rank">{% for a in rep.top_domains %}
+      <li><span class="n">{{ loop.index }}</span><span class="name" title="{{ a.name }}">{{ a.name }}</span><span class="v">{{ a.count }} lượt</span>
+        <span class="track"><span style="width: {{ a.count * 100 / top }}%"></span></span></li>{% endfor %}</ol>
+    {% else %}{{ ui.empty("globe", "Chưa có dữ liệu") }}{% endif %}
   </section>
   <section class="card">
-    <h2>Bị chặn nhiều nhất</h2>
-    <table>{% for a in rep.top_blocked %}<tr><td>{{ '🧩' if a.kind == 'app' else '🌐' }} {{ a.name }}</td><td class="num">{{ a.count }} lần</td></tr>
-      {% else %}<tr><td class="muted">Không có lần chặn nào.</td></tr>{% endfor %}</table>
+    <div class="card-head"><h2>{{ ui.icon("ban") }}Bị chặn nhiều nhất</h2></div>
+    {% if rep.top_blocked %}{% set top = [rep.top_blocked[0].count, 1] | max %}
+    <ol class="rank bad">{% for a in rep.top_blocked %}
+      <li><span class="n">{{ ui.icon("apps" if a.kind == 'app' else "globe") }}</span><span class="name">{{ a.name }}</span><span class="v">{{ a.count }} lần</span>
+        <span class="track"><span style="width: {{ a.count * 100 / top }}%"></span></span></li>{% endfor %}</ol>
+    {% else %}{{ ui.empty("check", "Không có lần chặn nào") }}{% endif %}
   </section>
 </div>
-<p><a class="btn" href="/children/{{ child.id }}/report.csv">⬇ Xuất báo cáo tuần (CSV)</a></p>
-<p class="muted">Chỉ ghi nhận tên ứng dụng, tên miền cấp hai, thời lượng và thời điểm. Không có URL đầy đủ, tiêu đề cửa sổ,
-  nội dung gõ phím hay ảnh chụp màn hình. Con xem được đúng bộ báo cáo này trên máy của mình.</p>
+
+<div class="row" style="margin-top:16px;align-items:center">
+  <div class="privacy-note" style="flex:1 1 380px">{{ ui.icon("shield") }}<span>Chỉ ghi nhận tên ứng dụng, tên miền cấp hai, thời lượng và thời điểm —
+    không có URL đầy đủ, tiêu đề cửa sổ, nội dung gõ phím hay ảnh màn hình. Con xem được đúng bộ báo cáo này trên máy của mình.</span></div>
+  <a class="btn" href="/children/{{ child.id }}/report.csv">{{ ui.icon("download") }}Xuất báo cáo tuần (CSV)</a>
+</div>
 {% endif %}
 
-{# ============ THỜI GIAN ============ #}
+{# =================== THỜI GIAN =================== #}
 {% if tab == 'time' %}
-<form method="post" action="/children/{{ child.id }}/policy/time">
-  <input type="hidden" name="csrf_token" value="{{ csrf }}">
+<form method="post" action="/children/{{ child.id }}/policy/time" class="stack">
+  {{ ui.csrf_field(csrf) }}
+  <div class="grid">
+    <section class="card">
+      <div class="card-head"><h2>{{ ui.icon("clock") }}Hạn mức mỗi ngày</h2></div>
+      <div class="row">
+        <label class="field"><span>Thứ 2 – Thứ 6 (phút)</span>
+          <input type="number" name="weekday_min" min="0" max="1440" value="{{ body.quota.weekday_min }}" required></label>
+        <label class="field"><span>Thứ 7, Chủ nhật (phút)</span>
+          <input type="number" name="weekend_min" min="0" max="1440" value="{{ body.quota.weekend_min }}" required></label>
+      </div>
+      <p class="muted small" style="margin:12px 0 0">Chỉ tính thời gian dùng thật: không tính khi máy khóa hoặc không thao tác quá 5 phút.
+        Con được báo trước 10, 5, 1 phút và có 60 giây để lưu bài.</p>
+    </section>
+    <section class="card">
+      <div class="card-head"><h2>{{ ui.icon("gamepad") }}Ngân sách theo nhóm ứng dụng</h2></div>
+      <div class="row">
+        {% for g in groups %}
+        <label class="field" style="flex:1 1 130px"><span>{{ APP_GROUP_LABELS[g] }}</span>
+          <input type="number" name="budget_{{ g }}" min="0" max="1440" placeholder="không giới hạn"
+                 value="{{ body.group_budgets[g] if g in body.group_budgets else '' }}"></label>
+        {% endfor %}
+      </div>
+      <p class="muted small" style="margin:12px 0 0">Phút mỗi ngày. Để trống là không giới hạn. Chỉ tính cho ứng dụng đã khai báo nhóm ở
+        tab <a href="?tab=apps">Ứng dụng</a>, và chỉ khi ứng dụng ở cửa sổ phía trước.</p>
+    </section>
+  </div>
   <section class="card">
-    <h2>Hạn mức mỗi ngày</h2>
-    <div class="row">
-      <label>Ngày thường (T2–T6), phút <input type="number" name="weekday_min" min="0" max="1440" value="{{ body.quota.weekday_min }}" required></label>
-      <label>Cuối tuần (T7, CN), phút <input type="number" name="weekend_min" min="0" max="1440" value="{{ body.quota.weekend_min }}" required></label>
+    <div class="card-head"><h2>{{ ui.icon("history") }}Lịch tuần</h2>
+      <div class="legend"><span><i style="background:var(--sched-on)"></i>Được dùng máy</span>
+        <span><i style="background:var(--surface-3)"></i>Khóa</span></div></div>
+    <div class="sched-tools">
+      <button type="button" class="btn sm" data-fill="1">{{ ui.icon("check") }}Cho phép tất cả</button>
+      <button type="button" class="btn sm" data-fill="0">{{ ui.icon("lock") }}Khóa tất cả</button>
+      <span class="muted small">Bấm hoặc kéo để tô. Mỗi ô là 30 phút.</span>
     </div>
-    <p class="muted">Chỉ tính thời gian dùng thật: không tính khi máy khóa hoặc không thao tác quá 5 phút.
-      Con được cảnh báo trước 10, 5, 1 phút và có 60 giây để lưu bài.</p>
-  </section>
-  <section class="card">
-    <h2>Ngân sách theo nhóm ứng dụng (phút/ngày)</h2>
-    <div class="row">
-      {% for g in groups %}
-      <label>{{ APP_GROUP_LABELS[g] }} <input type="number" name="budget_{{ g }}" min="0" max="1440"
-        value="{{ body.group_budgets[g] if g in body.group_budgets else '' }}" placeholder="không giới hạn"></label>
-      {% endfor %}
-    </div>
-    <p class="muted">Để trống = không giới hạn (ví dụ Học tập). Ứng dụng thuộc nhóm nào được khai báo ở tab Ứng dụng.</p>
-  </section>
-  <section class="card">
-    <h2>Lịch tuần <small>ô xanh = được dùng máy · mỗi ô 30 phút</small></h2>
-    <p><button type="button" class="btn" data-fill="1">Cho phép tất cả</button>
-       <button type="button" class="btn" data-fill="0">Khóa tất cả</button>
-       <span class="muted">Bấm hoặc kéo để tô.</span></p>
     <div class="sched-wrap">
       <table class="sched" id="sched">
         <thead><tr><th></th>{% for d in ['T2','T3','T4','T5','T6','T7','CN'] %}<th>{{ d }}</th>{% endfor %}</tr></thead>
         <tbody>
         {% for s in range(48) %}
         <tr><th>{% if s % 2 == 0 %}{{ '%02d:00' % (s // 2) }}{% endif %}</th>
-          {% for d in range(7) %}<td data-d="{{ d }}" data-s="{{ s }}" class="{{ 'on' if body.schedule[d][s] == '1' }}"></td>{% endfor %}
+          {% for d in range(7) %}<td data-d="{{ d }}" data-s="{{ s }}" class="{{ 'on' if body.schedule[d][s] == '1' }}"
+              title="{{ ['T2','T3','T4','T5','T6','T7','CN'][d] }} {{ '%02d:%02d' % (s // 2, (s % 2) * 30) }}"></td>{% endfor %}
         </tr>
         {% endfor %}
         </tbody>
@@ -100,200 +181,305 @@
     </div>
     {% for d in range(7) %}<input type="hidden" name="sched_{{ d }}" id="sched_{{ d }}" value="{{ body.schedule[d] }}">{% endfor %}
   </section>
-  <button class="primary">Lưu thời gian và lịch</button>
+  <div><button class="btn primary">{{ ui.icon("check") }}Lưu thời gian và lịch</button>
+    <span class="muted small" style="margin-left:8px">Có hiệu lực trên máy của con trong vòng 60 giây.</span></div>
 </form>
 {% endif %}
 
-{# ============ ỨNG DỤNG ============ #}
+{# =================== ỨNG DỤNG =================== #}
 {% if tab == 'apps' %}
 <section class="card">
-  <h2>Chế độ kiểm soát</h2>
-  <form method="post" action="/children/{{ child.id }}/policy/apps" class="row">
-    <input type="hidden" name="csrf_token" value="{{ csrf }}"><input type="hidden" name="op" value="mode">
-    <label><input type="radio" name="mode" value="blocklist" {{ 'checked' if body.apps.mode == 'blocklist' }}> Danh sách chặn (khuyên dùng)</label>
-    <label><input type="radio" name="mode" value="allowlist" {{ 'checked' if body.apps.mode == 'allowlist' }}> Chỉ cho phép ứng dụng trong danh sách và ứng dụng hệ thống Windows</label>
-    <button class="btn">Lưu chế độ</button>
+  <div class="card-head"><h2>{{ ui.icon("shield") }}Chế độ kiểm soát</h2></div>
+  <form method="post" action="/children/{{ child.id }}/policy/apps" class="row" style="align-items:center">
+    {{ ui.csrf_field(csrf) }}<input type="hidden" name="op" value="mode">
+    <div class="segmented" role="radiogroup">
+      <label><input type="radio" name="mode" value="blocklist" {{ 'checked' if body.apps.mode == 'blocklist' }}><span>Danh sách chặn</span></label>
+      <label><input type="radio" name="mode" value="allowlist" {{ 'checked' if body.apps.mode == 'allowlist' }}><span>Chỉ cho phép danh sách</span></label>
+    </div>
+    <button class="btn sm">Lưu chế độ</button>
+    <span class="muted small" style="flex:1 1 260px">“Chỉ cho phép” vẫn luôn cho chạy ứng dụng hệ thống của Windows.</span>
   </form>
 </section>
+
 <section class="card">
-  <h2>Luật ứng dụng</h2>
-  <div class="scroll"><table>
-    <thead><tr><th>Tên tệp</th><th>SHA-256</th><th>Hành động</th><th>Nhóm</th><th>Lý do hiển thị cho con</th><th></th></tr></thead>
+  <div class="card-head"><h2>{{ ui.icon("apps") }}Luật ứng dụng</h2><span class="badge">{{ body.apps.rules | length }} luật</span></div>
+  {% if body.apps.rules %}
+  <div class="rule-list">
     {% for r in body.apps.rules %}
-    <tr><td>{{ r.name or '—' }}</td><td class="mono">{{ (r.sha256[:12] ~ '…') if r.sha256 else 'tự học theo tên' }}</td>
-      <td>{{ 'Chặn' if r.action == 'block' else 'Cho phép' }}</td><td>{{ APP_GROUP_LABELS[r.group] }}</td><td>{{ r.reason }}</td>
-      <td><form method="post" action="/children/{{ child.id }}/policy/apps" class="inline">
-        <input type="hidden" name="csrf_token" value="{{ csrf }}"><input type="hidden" name="op" value="delete">
-        <input type="hidden" name="index" value="{{ loop.index0 }}"><button class="link danger">Xóa</button></form></td></tr>
-    {% else %}<tr><td colspan="6" class="muted">Chưa có luật nào.</td></tr>{% endfor %}
-  </table></div>
-  <h3>Thêm luật</h3>
-  <form method="post" action="/children/{{ child.id }}/policy/apps" class="row">
-    <input type="hidden" name="csrf_token" value="{{ csrf }}"><input type="hidden" name="op" value="add">
-    <label>Tên tệp thực thi <input type="text" name="name" placeholder="vd: game.exe" list="seen" maxlength="80"></label>
-    <datalist id="seen">{% for a in seen_apps %}<option value="{{ a }}">{% endfor %}</datalist>
-    <label>SHA-256 (không bắt buộc) <input type="text" name="sha256" class="mono" maxlength="64" placeholder="64 ký tự hex"></label>
-    <label>Hành động <select name="action"><option value="block">Chặn</option><option value="allow">Cho phép / tính giờ theo nhóm</option></select></label>
-    <label>Nhóm <select name="group">{% for g in groups %}<option value="{{ g }}">{{ APP_GROUP_LABELS[g] }}</option>{% endfor %}</select></label>
-    <label>Lý do <input type="text" name="reason" maxlength="120" placeholder="vd: Trò chơi này dành cho tuổi 13+"></label>
-    <button class="primary">Thêm luật</button>
+    <div class="rule">
+      <span class="rule-icon {{ r.action }}">{{ ui.icon("ban" if r.action == 'block' else "check") }}</span>
+      <div class="rule-main">
+        <b>{{ r.name or '(theo mã băm)' }}</b>
+        <div class="meta">
+          <span class="badge {{ 'bad' if r.action == 'block' else 'good' }}">{{ 'Chặn' if r.action == 'block' else 'Cho phép · tính giờ nhóm' }}</span>
+          <span class="badge">{{ APP_GROUP_LABELS[r.group] }}</span>
+          <span class="muted small mono">{{ ('SHA-256 ' ~ r.sha256[:12] ~ '…') if r.sha256 else 'tự học mã băm theo tên' }}</span>
+        </div>
+        {% if r.reason %}<div class="reason">“{{ r.reason }}”</div>{% endif %}
+      </div>
+      <form method="post" action="/children/{{ child.id }}/policy/apps" class="inline" data-confirm="Xóa luật {{ r.name }}?">
+        {{ ui.csrf_field(csrf) }}<input type="hidden" name="op" value="delete"><input type="hidden" name="index" value="{{ loop.index0 }}">
+        <button class="icon-btn" title="Xóa luật" aria-label="Xóa luật">{{ ui.icon("trash") }}</button></form>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  {{ ui.empty("apps", "Chưa có luật nào", "Thêm luật bên dưới để chặn một ứng dụng, hoặc gắn nó vào nhóm để giới hạn thời gian.") }}
+  {% endif %}
+</section>
+
+<section class="card">
+  <div class="card-head"><h2>{{ ui.icon("plus") }}Thêm luật</h2></div>
+  <form method="post" action="/children/{{ child.id }}/policy/apps">
+    {{ ui.csrf_field(csrf) }}<input type="hidden" name="op" value="add">
+    <div class="row">
+      <label class="field"><span>Tên tệp thực thi</span>
+        <input type="text" name="name" placeholder="vd: RobloxPlayerBeta.exe" list="seen" maxlength="80"
+               title="Gợi ý lấy từ các ứng dụng con đã dùng"></label>
+      <datalist id="seen">{% for a in seen_apps %}<option value="{{ a }}">{% endfor %}</datalist>
+      <label class="field"><span>Hành động</span><select name="action">
+        <option value="block">Chặn</option><option value="allow">Cho phép, tính giờ theo nhóm</option></select></label>
+      <label class="field" style="flex:0 1 170px"><span>Nhóm</span><select name="group">
+        {% for g in groups %}<option value="{{ g }}" {{ 'selected' if g == 'games' }}>{{ APP_GROUP_LABELS[g] }}</option>{% endfor %}</select></label>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <label class="field"><span>Lý do hiển thị cho con</span>
+        <input type="text" name="reason" maxlength="120" placeholder="vd: Trò chơi này dành cho tuổi 13+"></label>
+      <label class="field"><span>SHA-256 (không bắt buộc)</span>
+        <input type="text" name="sha256" class="mono" maxlength="64" placeholder="64 ký tự hex"></label>
+    </div>
+    <button class="btn primary" style="margin-top:14px">{{ ui.icon("plus") }}Thêm luật</button>
   </form>
-  <p class="muted">Agent đối chiếu tên tiến trình <b>kèm mã băm SHA-256</b> của tệp thực thi và tên gốc trong tài nguyên phiên bản,
-    nên đổi tên <code>notepad.exe</code> thành <code>game.exe</code> vẫn bị nhận diện. Lấy mã băm bằng PowerShell:
-    <code>Get-FileHash duong-dan.exe</code>. Nếu để trống, agent tự học mã băm của tệp mang tên đó trên máy con.
-    Khi chặn, con luôn thấy cửa sổ giải thích lý do và ai đặt luật.</p>
+  <div class="privacy-note" style="margin-top:16px">{{ ui.icon("info") }}<span>Agent đối chiếu tên tiến trình <b>kèm mã băm SHA-256</b> và tên gốc
+    của tệp, nên đổi tên <code>notepad.exe</code> thành <code>game.exe</code> vẫn bị nhận ra. Lấy mã băm bằng PowerShell:
+    <code>Get-FileHash đường-dẫn.exe</code>. Khi chặn, con luôn thấy cửa sổ giải thích lý do và ai đặt luật.</span></div>
 </section>
 {% endif %}
 
-{# ============ WEBSITE ============ #}
+{# =================== WEBSITE =================== #}
 {% if tab == 'web' %}
-<form method="post" action="/children/{{ child.id }}/policy/web">
-  <input type="hidden" name="csrf_token" value="{{ csrf }}">
+<form method="post" action="/children/{{ child.id }}/policy/web" class="stack">
+  {{ ui.csrf_field(csrf) }}
   <section class="card">
-    <h2>Chặn theo nhóm nội dung</h2>
-    {% for c in categories %}{% if c != 'uncategorized' %}
-    <label class="check"><input type="checkbox" name="blocked_categories" value="{{ c }}"
-      {{ 'checked' if c in body.domains.blocked_categories }} {{ 'disabled' if c == 'education' }}>
-      {{ CATEGORY_LABELS[c] }} <small>({{ cat_counts.get(c, 0) }} tên miền{{ ' — luôn được phép' if c == 'education' }})</small></label>
-    {% endif %}{% endfor %}
-    <label class="check"><input type="checkbox" name="block_uncategorized" value="1" {{ 'checked' if body.domains.block_uncategorized }}>
-      Chặn cả tên miền chưa phân loại <small>(nghiêm ngặt, dễ chặn nhầm)</small></label>
+    <div class="card-head"><h2>{{ ui.icon("ban") }}Chặn theo nhóm nội dung</h2></div>
+    <p class="card-sub">Nhóm được tô đỏ sẽ bị chặn, kể cả mọi tên miền con.</p>
+    <div class="cats">
+      {% for c in categories %}{% if c != 'uncategorized' %}
+      {% if c == 'education' %}
+      <label class="cat locked"><span class="cat-text"><b>{{ CATEGORY_LABELS[c] }}</b>
+        <small>{{ cat_counts.get(c, 0) }} tên miền · luôn được phép</small></span>{{ ui.icon("check") }}</label>
+      {% else %}
+      <label class="cat"><span class="cat-text"><b>{{ CATEGORY_LABELS[c] }}</b><small>{{ cat_counts.get(c, 0) }} tên miền</small></span>
+        <input type="checkbox" class="switch" name="blocked_categories" value="{{ c }}" {{ 'checked' if c in body.domains.blocked_categories }}></label>
+      {% endif %}
+      {% endif %}{% endfor %}
+      <label class="cat"><span class="cat-text"><b>Chưa phân loại</b><small>Nghiêm ngặt, dễ chặn nhầm</small></span>
+        <input type="checkbox" class="switch" name="block_uncategorized" value="1" {{ 'checked' if body.domains.block_uncategorized }}></label>
+    </div>
   </section>
   <section class="card">
-    <h2>Tìm kiếm an toàn và chống vượt rào</h2>
-    <label class="check"><input type="checkbox" name="safesearch" value="1" {{ 'checked' if body.safesearch }}>
-      Cưỡng chế SafeSearch (Google, Bing, DuckDuckGo) và Chế độ hạn chế của YouTube bằng bản ghi DNS</label>
-    <label class="check"><input type="checkbox" name="block_doh" value="1" {{ 'checked' if body.block_doh }}>
-      Chặn các điểm cuối DNS-over-HTTPS phổ biến và trả NXDOMAIN cho tên miền canary</label>
+    <div class="card-head"><h2>{{ ui.icon("search") }}Tìm kiếm an toàn và chống vượt rào</h2></div>
+    <label class="toggle"><span class="toggle-text"><b>Ép tìm kiếm an toàn (SafeSearch)</b>
+      <small>Google, Bing, DuckDuckGo và Chế độ hạn chế của YouTube, bằng bản ghi DNS.</small></span>
+      <input type="checkbox" class="switch" name="safesearch" value="1" {{ 'checked' if body.safesearch }}></label>
+    <label class="toggle"><span class="toggle-text"><b>Chặn DNS-over-HTTPS</b>
+      <small>Chặn các dịch vụ DNS mã hóa phổ biến để trình duyệt không đi vòng qua bộ lọc.</small></span>
+      <input type="checkbox" class="switch" name="block_doh" value="1" {{ 'checked' if body.block_doh }}></label>
   </section>
+  <div class="grid">
+    <section class="card">
+      <div class="card-head"><h2>{{ ui.icon("ban") }}Luôn chặn</h2></div>
+      <label class="field"><textarea name="block" rows="6" placeholder="mỗi dòng một tên miền">{{ body.domains.block | join('\n') }}</textarea>
+        <small class="hint">Áp dụng cho mọi tên miền con.</small></label>
+    </section>
+    <section class="card">
+      <div class="card-head"><h2>{{ ui.icon("check") }}Luôn cho phép</h2></div>
+      <label class="field"><textarea name="allow" rows="6" placeholder="vd: roblox.com">{{ body.domains.allow | join('\n') }}</textarea>
+        <small class="hint">Thắng luật chặn theo nhóm.</small></label>
+    </section>
+  </div>
   <section class="card">
-    <h2>Danh sách riêng</h2>
-    <label>Luôn chặn (mỗi dòng một tên miền, áp dụng cho mọi tên miền con)
-      <textarea name="block" rows="5">{{ body.domains.block | join('\n') }}</textarea></label>
-    <label>Luôn cho phép
-      <textarea name="allow" rows="4">{{ body.domains.allow | join('\n') }}</textarea></label>
-    <label>Cổng thông tin trường học của con (miễn chặn vĩnh viễn)
-      <textarea name="school_domains" rows="2">{{ body.school_domains | join('\n') }}</textarea></label>
-    <p class="muted">Luôn miễn chặn vì an toàn của trẻ: {{ exempt | join(', ') }} (Tổng đài quốc gia bảo vệ trẻ em 111 và cơ quan giáo dục).</p>
+    <div class="card-head"><h2>{{ ui.icon("shield") }}Trang của trường và trang an toàn</h2></div>
+    <label class="field"><span>Cổng thông tin trường học của con (không bao giờ bị chặn)</span>
+      <textarea name="school_domains" rows="2" placeholder="vd: thtruongcuacon.edu.vn">{{ body.school_domains | join('\n') }}</textarea></label>
+    <p class="muted small" style="margin:0">Luôn miễn chặn vì an toàn của trẻ: {{ exempt | join(', ') }} — gồm Tổng đài quốc gia bảo vệ trẻ em 111.</p>
   </section>
-  <button class="primary">Lưu luật website</button>
+  <div><button class="btn primary">{{ ui.icon("check") }}Lưu luật website</button></div>
 </form>
 {% endif %}
 
-{# ============ THIẾT BỊ ============ #}
+{# =================== THIẾT BỊ =================== #}
 {% if tab == 'devices' %}
 {% for d in devices %}
+{% set st = 'bad' if d.state == 'locked' else ('warn' if d.state in ('grace', 'unpaired', 'init') else 'good') %}
 <section class="card">
-  <h2><span class="dot {{ 'on' if d.online else 'off' }}"></span>{{ d.name }}</h2>
-  <p class="muted">{{ 'Đang trực tuyến' if d.online else 'Ngoại tuyến' }} · lần cuối {{ d.last_seen | ts }}
-    · trạng thái: <b>{{ {'ok':'đang dùng bình thường','grace':'sắp khóa','locked':'đang khóa','unpaired':'chưa ghép','init':'đang khởi động'}.get(d.state, d.state) }}</b>
-    {% if d.lock_reason %}({{ {'quota':'hết hạn mức','schedule':'ngoài lịch','parent':'phụ huynh khóa'}.get(d.lock_reason, d.lock_reason) }}){% endif %}
-    · chính sách v{{ d.policy_version }}{% if d.agent_version %} · agent {{ d.agent_version }}{% endif %}
-    {% if d.tray_ok == False %}· <span class="warn">biểu tượng khay chưa hiển thị</span>{% endif %}</p>
-  <div class="row">
-    <form method="post" action="/devices/{{ d.id }}/command" class="inline"><input type="hidden" name="csrf_token" value="{{ csrf }}">
-      <input type="hidden" name="cmd" value="lock"><button class="btn danger">🔒 Khóa ngay</button></form>
-    <form method="post" action="/devices/{{ d.id }}/command" class="inline"><input type="hidden" name="csrf_token" value="{{ csrf }}">
-      <input type="hidden" name="cmd" value="unlock"><button class="btn">🔓 Mở khóa</button></form>
-    <form method="post" action="/devices/{{ d.id }}/command" class="inline"><input type="hidden" name="csrf_token" value="{{ csrf }}">
-      <input type="hidden" name="cmd" value="add_time"><input type="hidden" name="minutes" value="15"><button class="btn good">➕ Thêm 15 phút</button></form>
-    <form method="post" action="/devices/{{ d.id }}/revoke" class="inline" data-confirm="Gỡ thiết bị này khỏi tài khoản? Agent trên máy sẽ ngừng áp dụng chính sách.">
-      <input type="hidden" name="csrf_token" value="{{ csrf }}"><button class="link danger">Gỡ thiết bị</button></form>
+  <div class="device">
+    <span class="device-icon">{{ ui.icon("laptop") }}<span class="dot {{ 'on' if d.online }}"></span></span>
+    <div class="device-main">
+      <div class="device-title"><h2>{{ d.name }}</h2>
+        <span class="badge {{ 'good' if d.online }}">{{ 'Trực tuyến' if d.online else 'Ngoại tuyến' }}</span>
+        {% if d.online %}<span class="badge {{ st }}">{{ state_text.get(d.state, d.state) }}{% if d.lock_reason %} · {{ reason_text.get(d.lock_reason, d.lock_reason) }}{% endif %}</span>{% endif %}
+      </div>
+      <div class="device-meta">
+        <span>{{ ui.icon("clock") }} Lần cuối {{ d.last_seen | ts }}</span>
+        <span>{{ ui.icon("shield") }} Chính sách v{{ d.policy_version }}</span>
+        {% if d.agent_version %}<span>Agent {{ d.agent_version }}</span>{% endif %}
+        {% if d.tray_ok == False %}<span style="color:var(--warn)">{{ ui.icon("alert") }} Biểu tượng khay chưa hiển thị</span>{% endif %}
+      </div>
+      <div class="device-actions">
+        <form method="post" action="/devices/{{ d.id }}/command" class="inline">{{ ui.csrf_field(csrf) }}
+          <input type="hidden" name="cmd" value="lock"><button class="btn danger">{{ ui.icon("lock") }}Khóa ngay</button></form>
+        <form method="post" action="/devices/{{ d.id }}/command" class="inline">{{ ui.csrf_field(csrf) }}
+          <input type="hidden" name="cmd" value="unlock"><button class="btn">{{ ui.icon("unlock") }}Mở khóa</button></form>
+        <form method="post" action="/devices/{{ d.id }}/command" class="inline">{{ ui.csrf_field(csrf) }}
+          <input type="hidden" name="cmd" value="add_time"><input type="hidden" name="minutes" value="15">
+          <button class="btn good">{{ ui.icon("plus") }}Thêm 15 phút</button></form>
+        <span class="spacer"></span>
+        <form method="post" action="/devices/{{ d.id }}/revoke" class="inline"
+              data-confirm="Gỡ thiết bị này khỏi tài khoản? Agent trên máy sẽ ngừng áp dụng chính sách.">
+          {{ ui.csrf_field(csrf) }}<button class="btn ghost danger">{{ ui.icon("trash") }}Gỡ thiết bị</button></form>
+      </div>
+    </div>
   </div>
 </section>
 {% else %}
-<p class="muted">Chưa có thiết bị nào được ghép.</p>
+<section class="card">{{ ui.empty("laptop", "Chưa có thiết bị nào", "Tạo mã ghép bên dưới rồi cài OGK trên máy của con.") }}</section>
 {% endfor %}
+
 <section class="card">
-  <h2>Ghép thiết bị mới</h2>
+  <div class="card-head"><h2>{{ ui.icon("plus") }}Ghép thiết bị mới</h2></div>
   {% if code %}
-  <p>Mã ghép (còn khoảng {{ code_minutes }} phút):</p>
-  <p class="code">{{ code.code }}</p>
-  {% if setup_available %}
-  <p>Trên máy của con, mở trình duyệt tải bộ cài:
-    <a class="mono wrap" href="{{ server_url }}/download/OGK-Setup.exe">{{ server_url }}/download/OGK-Setup.exe</a>.
-    Bấm đúp tệp vừa tải, chọn <b>Yes</b> khi Windows hỏi quyền, rồi nhập mã ghép. Địa chỉ máy chủ và dấu vân tay đã điền sẵn.</p>
-  {% endif %}
-  <p>Thông tin để ghép (bộ cài <code>OGK-Setup.exe</code> hoặc <code>agent\install.ps1</code>):</p>
-  <table>
-    <tr><td>Địa chỉ máy chủ</td><td class="mono">{{ server_url }}</td></tr>
-    <tr><td>Mã ghép</td><td class="mono">{{ code.code }}</td></tr>
-    <tr><td>Dấu vân tay chứng chỉ</td><td class="mono wrap">{{ fingerprint or '(máy chủ đang chạy không TLS)' }}</td></tr>
-  </table>
+  <p class="card-sub">Mã ghép còn hiệu lực khoảng {{ code_minutes }} phút.</p>
+  <div class="pair-code" aria-label="Mã ghép {{ code.code }}">
+    {% for ch in code.code %}<span>{{ ch }}</span>{% endfor %}
+    {{ ui.copy_btn(code.code, "Sao chép mã ghép") }}
+  </div>
+  <ol class="steps">
+    {% if setup_available %}
+    <li><span>Trên máy của con, mở trình duyệt tải bộ cài:
+      <a class="mono wrap" href="{{ server_url }}/download/OGK-Setup.exe">{{ server_url }}/download/OGK-Setup.exe</a></span></li>
+    <li><span>Bấm đúp tệp vừa tải, chọn <b>Yes</b> khi Windows hỏi quyền.</span></li>
+    <li><span>Nhập mã ghép ở trên. Địa chỉ máy chủ và dấu vân tay đã được điền sẵn.</span></li>
+    {% else %}
+    <li><span>Trên máy của con, chạy bộ cài OGK với quyền Administrator.</span></li>
+    <li><span>Nhập ba thông tin dưới đây.</span></li>
+    {% endif %}
+  </ol>
+  <dl class="kv">
+    <dt>Địa chỉ máy chủ</dt><dd>{{ server_url }}</dd>{{ ui.copy_btn(server_url) }}
+    <dt>Mã ghép</dt><dd>{{ code.code }}</dd>{{ ui.copy_btn(code.code) }}
+    <dt>Dấu vân tay chứng chỉ</dt><dd>{{ fingerprint or '(máy chủ đang chạy không TLS)' }}</dd>{{ ui.copy_btn(fingerprint) }}
+  </dl>
+  <hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
   {% endif %}
   <form method="post" action="/children/{{ child.id }}/enroll-code">
-    <input type="hidden" name="csrf_token" value="{{ csrf }}">
-    <label class="check"><input type="checkbox" required> Tôi là cha/mẹ hoặc người giám hộ của trẻ, đồng ý cho ứng dụng ghi nhận
-      siêu dữ liệu sử dụng máy của con như mô tả trong PRIVACY.md, và đã nói cho con biết.</label>
-    <button class="primary">Tạo mã ghép (hạn 10 phút)</button>
+    {{ ui.csrf_field(csrf) }}
+    <label class="check"><input type="checkbox" required><span>Tôi là cha/mẹ hoặc người giám hộ của trẻ, đồng ý cho ứng dụng ghi nhận
+      siêu dữ liệu sử dụng máy của con như mô tả trong PRIVACY.md, và đã nói cho con biết.</span></label>
+    <button class="btn {{ '' if code else 'primary' }}">{{ ui.icon("key") }}{{ 'Tạo mã mới' if code else 'Tạo mã ghép (hạn 10 phút)' }}</button>
   </form>
 </section>
 {% endif %}
 
-{# ============ YÊU CẦU ============ #}
+{# =================== YÊU CẦU =================== #}
 {% if tab == 'requests' %}
 {% for item in requests %}{% set r = item.r %}
 <section class="card">
-  <h3>{{ '⏰ Xin thêm ' ~ r.minutes ~ ' phút' if r.type == 'more_time' else '🙋 Em nghĩ bị chặn nhầm: ' ~ r.subject }}
-    <small>{{ r.created_at | ts }}</small></h3>
-  {% if item.message %}<blockquote>{{ item.message }}</blockquote>{% endif %}
-  {% if r.status == 'pending' %}
-  <form method="post" action="/requests/{{ r.id }}/resolve" class="row">
-    <input type="hidden" name="csrf_token" value="{{ csrf }}">
-    {% if r.type == 'more_time' %}<label>Số phút <input type="number" name="minutes" min="5" max="120" value="{{ r.minutes }}"></label>{% endif %}
-    <label>Lời nhắn cho con <input type="text" name="note" maxlength="300" placeholder="vd: Con làm xong bài rồi nhé"></label>
-    <button class="btn good" name="decision" value="approve">Đồng ý</button>
-    <button class="btn danger" name="decision" value="deny">Từ chối</button>
-  </form>
-  {% else %}
-  <p><b class="{{ 'ok' if r.status == 'approved' else 'bad' }}">{{ 'Đã đồng ý' if r.status == 'approved' else 'Đã từ chối' }}</b>
-    lúc {{ r.resolved_at | ts }}{% if r.note %} — “{{ r.note }}”{% endif %}</p>
-  {% endif %}
+  <div class="req">
+    <span class="req-icon {{ r.type }}">{{ ui.icon("hourglass" if r.type == 'more_time' else "message") }}</span>
+    <div class="req-main">
+      <div class="req-head">
+        <h3>{{ ('Xin thêm ' ~ r.minutes ~ ' phút') if r.type == 'more_time' else ('Em nghĩ bị chặn nhầm: ' ~ r.subject) }}</h3>
+        {% if r.status == 'pending' %}<span class="badge warn">Đang chờ</span>
+        {% elif r.status == 'approved' %}<span class="badge good">{{ ui.icon("check") }}Đã đồng ý</span>
+        {% else %}<span class="badge bad">{{ ui.icon("x") }}Đã từ chối</span>{% endif %}
+        <span class="muted small">{{ r.created_at | ts }}</span>
+      </div>
+      {% if item.message %}<div class="bubble">{{ item.message }}</div>{% endif %}
+      {% if r.status == 'pending' %}
+      <form method="post" action="/requests/{{ r.id }}/resolve">
+        {{ ui.csrf_field(csrf) }}
+        <div class="row">
+          {% if r.type == 'more_time' %}<label class="field" style="flex:0 1 110px"><span>Số phút</span>
+            <input type="number" name="minutes" min="5" max="120" value="{{ r.minutes }}"></label>{% endif %}
+          <label class="field"><span>Lời nhắn cho con</span>
+            <input type="text" name="note" maxlength="300" placeholder="vd: Con làm xong bài rồi nghỉ nhé"></label>
+        </div>
+        <div class="row" style="margin-top:12px">
+          <button class="btn good" name="decision" value="approve">{{ ui.icon("check") }}Đồng ý</button>
+          <button class="btn danger" name="decision" value="deny">{{ ui.icon("x") }}Từ chối</button>
+        </div>
+      </form>
+      {% else %}
+      <div class="reply">{{ ui.icon("message") }}<span>Trả lời lúc {{ r.resolved_at | ts }}{% if r.note %}: “{{ r.note }}”{% endif %}</span></div>
+      {% endif %}
+    </div>
+  </div>
 </section>
 {% else %}
-<p class="muted">Con chưa gửi yêu cầu nào.</p>
+<section class="card">{{ ui.empty("inbox", "Chưa có yêu cầu nào",
+  "Khi con bấm “Xin thêm giờ” hoặc “Em nghĩ trang này bị chặn nhầm”, yêu cầu sẽ hiện ở đây.") }}</section>
 {% endfor %}
 {% endif %}
 
-{# ============ NHẬT KÝ ============ #}
+{# =================== NHẬT KÝ =================== #}
 {% if tab == 'audit' %}
 <section class="card">
-  <h2>Nhật ký kiểm toán <small>con cũng xem được nhật ký này</small></h2>
-  <div class="scroll"><table>
-    <thead><tr><th>Lúc</th><th>Ai</th><th>IP</th><th>Việc</th><th>Giá trị cũ</th><th>Giá trị mới</th></tr></thead>
+  <div class="card-head"><h2>{{ ui.icon("history") }}Nhật ký thay đổi</h2><span class="badge brand">{{ ui.icon("users") }}Con cũng xem được nhật ký này</span></div>
+  {% if audit %}
+  <ol class="timeline">
     {% for a in audit %}
-    <tr><td class="nowrap">{{ a.when }}</td><td>{{ a.actor }}</td><td class="mono">{{ a.ip }}</td><td>{{ a.action_label }}</td>
-      <td class="mono small wrap">{{ a.old }}</td><td class="mono small wrap">{{ a.new }}</td></tr>
-    {% else %}<tr><td colspan="6" class="muted">Hết dữ liệu.</td></tr>{% endfor %}
-  </table></div>
-  <p>{% if page > 1 %}<a class="btn" href="?tab=audit&page={{ page - 1 }}">← Mới hơn</a>{% endif %}
-     {% if audit | length == 30 %}<a class="btn" href="?tab=audit&page={{ page + 1 }}">Cũ hơn →</a>{% endif %}</p>
+    {% set kind = 'alert' if a.action.startswith('alert:') else ('danger' if a.action in ('data_wiped','device_revoked','device_uninstalled','command_lock','request_denied','login_locked') else '') %}
+    <li>
+      <span class="tl-dot {{ kind }}">{{ ui.icon('alert' if kind == 'alert' else ('lock' if a.action == 'command_lock' else 'check')) }}</span>
+      <div class="tl-head"><b>{{ a.action_label }}</b><span class="tl-sub">{{ a.actor }} · {{ a.when }}{% if a.ip %} · IP {{ a.ip }}{% endif %}</span></div>
+      {% if a.old not in ('', '{}') or a.new not in ('', '{}') %}
+      <details class="diff"><summary>Xem chi tiết</summary>
+        <div class="diff-grid">
+          <div><h4>Trước</h4><pre class="old">{{ a.old if a.old not in ('', '{}') else '—' }}</pre></div>
+          <div><h4>Sau</h4><pre class="new">{{ a.new if a.new not in ('', '{}') else '—' }}</pre></div>
+        </div>
+      </details>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ol>
+  {% else %}{{ ui.empty("history", "Hết dữ liệu") }}{% endif %}
+  <div class="pager">
+    {% if page > 1 %}<a class="btn sm" href="?tab=audit&page={{ page - 1 }}">{{ ui.icon("arrow-left") }}Mới hơn</a>{% else %}<span></span>{% endif %}
+    {% if audit | length == 30 %}<a class="btn sm" href="?tab=audit&page={{ page + 1 }}">Cũ hơn{{ ui.icon("arrow-right") }}</a>{% endif %}
+  </div>
 </section>
 {% endif %}
 
-{# ============ DỮ LIỆU ============ #}
+{# =================== DỮ LIỆU =================== #}
 {% if tab == 'data' %}
 <section class="card">
-  <h2>Lưu trữ và quyền riêng tư</h2>
-  <p>Đang lưu <b>{{ n_events }}</b> sự kiện. Dữ liệu sử dụng tự động bị xóa sau <b>{{ retention }} ngày</b>.</p>
-  <p class="muted">Chi tiết từng trường dữ liệu, mục đích, thời hạn và người xem: xem tệp docs/PRIVACY.md.</p>
+  <div class="card-head"><h2>{{ ui.icon("database") }}Lưu trữ và quyền riêng tư</h2></div>
+  <div class="stats" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin:0">
+    <div class="stat"><span class="stat-icon">{{ ui.icon("database") }}</span><div><div class="stat-label">Đang lưu</div>
+      <div class="stat-value">{{ n_events }}<small> sự kiện</small></div></div></div>
+    <div class="stat"><span class="stat-icon good">{{ ui.icon("clock") }}</span><div><div class="stat-label">Tự động xóa sau</div>
+      <div class="stat-value">{{ retention }}<small> ngày</small></div></div></div>
+  </div>
+  <p class="muted small" style="margin:14px 0 0">Chi tiết từng trường dữ liệu, mục đích, thời hạn lưu và người xem: tệp <code>docs/PRIVACY.md</code>.</p>
 </section>
-<section class="card dangerzone">
-  <h2>Xóa toàn bộ dữ liệu của con tôi</h2>
-  <p>Xóa mọi sự kiện, thống kê và yêu cầu trên máy chủ, đồng thời ra lệnh cho agent xóa bộ đệm trên máy con. Không thể hoàn tác.</p>
+<section class="card danger-zone">
+  <div class="card-head"><h2>{{ ui.icon("trash") }}Xóa toàn bộ dữ liệu của con tôi</h2></div>
+  <p class="card-sub">Xóa mọi sự kiện, thống kê và yêu cầu trên máy chủ, đồng thời ra lệnh cho máy của con xóa bộ đệm. Không thể hoàn tác.</p>
   <form method="post" action="/children/{{ child.id }}/wipe" class="row">
-    <input type="hidden" name="csrf_token" value="{{ csrf }}">
-    <label>Gõ XOA để xác nhận <input type="text" name="confirm" required></label>
-    <button class="btn danger">Xóa toàn bộ dữ liệu của con tôi</button>
+    {{ ui.csrf_field(csrf) }}
+    <label class="field"><span>Gõ XOA để xác nhận</span><input type="text" name="confirm" required autocomplete="off"></label>
+    <button class="btn danger solid">{{ ui.icon("trash") }}Xóa dữ liệu</button>
   </form>
 </section>
-<section class="card dangerzone">
-  <h2>Xóa hồ sơ trẻ</h2>
-  <p>Xóa hồ sơ, chính sách, thiết bị đã ghép và toàn bộ dữ liệu.</p>
+<section class="card danger-zone">
+  <div class="card-head"><h2>{{ ui.icon("x") }}Xóa hồ sơ của con</h2></div>
+  <p class="card-sub">Xóa hồ sơ, chính sách, thiết bị đã ghép và toàn bộ dữ liệu.</p>
   <form method="post" action="/children/{{ child.id }}/delete" class="row">
-    <input type="hidden" name="csrf_token" value="{{ csrf }}">
-    <label>Gõ XOA để xác nhận <input type="text" name="confirm" required></label>
-    <button class="btn danger">Xóa hồ sơ</button>
+    {{ ui.csrf_field(csrf) }}
+    <label class="field"><span>Gõ XOA để xác nhận</span><input type="text" name="confirm" required autocomplete="off"></label>
+    <button class="btn danger solid">{{ ui.icon("trash") }}Xóa hồ sơ</button>
   </form>
 </section>
 {% endif %}

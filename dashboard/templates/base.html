@@ -1,31 +1,38 @@
-<!doctype html>
+{% import "_ui.html" as ui %}<!doctype html>
 <html lang="vi">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
   <title>{% block title %}OGK — Đồng hành cùng con{% endblock %}</title>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/static/app.css">
 </head>
 <body>
-<header class="top">
-  <a class="brand" href="/">🧭 OGK <small>Đồng hành cùng con</small></a>
-  {% if parent %}
-  <nav>
-    {% if parent.role == 'admin' %}<a href="/admin">Quản trị</a>{% endif %}
-    <span class="who">{{ parent.display_name }}</span>
-    <form method="post" action="/logout" class="inline">
-      <input type="hidden" name="csrf_token" value="{{ csrf }}">
-      <button class="link">Đăng xuất</button>
-    </form>
-  </nav>
-  {% endif %}
+{% block appbar %}
+<header class="appbar">
+  <div class="appbar-in">
+    <a class="brand" href="/"><span class="brand-logo">{{ ui.icon("compass") }}</span>OGK <small>Đồng hành cùng con</small></a>
+    {% if parent %}
+    <nav>
+      {% if parent.role == 'admin' %}<a class="nav-link" href="/admin">{{ ui.icon("shield") }}<span>Quản trị</span></a>{% endif %}
+      <span class="user-chip">{{ ui.avatar(parent.display_name, parent.id, "sm") }}<span class="name">{{ parent.display_name }}</span></span>
+      <form method="post" action="/logout" class="inline">
+        {{ ui.csrf_field(csrf) }}
+        <button class="icon-btn" title="Đăng xuất" aria-label="Đăng xuất">{{ ui.icon("logout") }}</button>
+      </form>
+    </nav>
+    {% endif %}
+  </div>
 </header>
+{% endblock %}
 <main>
-  {% if msg %}<div class="flash ok">{{ msg }}</div>{% endif %}
-  {% if err %}<div class="flash bad">{{ err }}</div>{% endif %}
+  {% if msg %}<div class="flash ok" role="status">{{ ui.icon("check") }}<span>{{ msg }}</span></div>{% endif %}
+  {% if err %}<div class="flash bad" role="alert">{{ ui.icon("alert") }}<span>{{ err }}</span></div>{% endif %}
   {% block content %}{% endblock %}
 </main>
-<footer>Công cụ đồng hành, không phải phần mềm theo dõi lén. Trẻ luôn thấy biểu tượng ở khay hệ thống và xem được cùng báo cáo với ba mẹ.</footer>
+<footer>{{ ui.icon("shield") }}<span>Công cụ đồng hành, không phải phần mềm theo dõi lén. Trẻ luôn thấy biểu tượng ở khay hệ thống
+  và xem được cùng báo cáo với ba mẹ. Không ghi URL đầy đủ, nội dung gõ phím hay ảnh màn hình.</span></footer>
 <script src="/static/app.js"></script>
 </body>
 </html>

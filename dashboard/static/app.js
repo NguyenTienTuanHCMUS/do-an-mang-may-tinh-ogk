@@ -7,6 +7,36 @@
     });
   });
 
+  // Nút sao chép (mã ghép, địa chỉ máy chủ, dấu vân tay)
+  document.querySelectorAll("[data-copy]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var text = btn.dataset.copy;
+      var done = function () {
+        btn.classList.add("copied");
+        btn.title = "Đã sao chép";
+        setTimeout(function () { btn.classList.remove("copied"); btn.title = "Sao chép"; }, 1500);
+      };
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(done);
+      } else {
+        var ta = document.createElement("textarea");
+        ta.value = text; document.body.appendChild(ta); ta.select();
+        try { document.execCommand("copy"); done(); } catch (err) { /* bỏ qua */ }
+        ta.remove();
+      }
+    });
+  });
+
+  // Tránh bấm gửi hai lần
+  document.querySelectorAll("form").forEach(function (form) {
+    form.addEventListener("submit", function (e) {
+      if (e.defaultPrevented) return;
+      setTimeout(function () {
+        form.querySelectorAll("button:not([type=button])").forEach(function (b) { b.disabled = true; });
+      }, 0);
+    });
+  });
+
   // Ma trận lịch tuần 7×48: bấm hoặc kéo để tô
   var table = document.getElementById("sched");
   if (!table) return;

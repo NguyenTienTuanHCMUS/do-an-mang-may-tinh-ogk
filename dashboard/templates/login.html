@@ -1,15 +1,23 @@
 {% extends "base.html" %}
+{% import "_ui.html" as ui %}
 {% block title %}Đăng nhập — OGK{% endblock %}
+{% block appbar %}{% endblock %}
 {% block content %}
-<section class="card narrow">
-  <h1>Đăng nhập phụ huynh</h1>
-  {% if error %}<div class="flash bad">{{ error }}</div>{% endif %}
-  <form method="post" action="/login" autocomplete="on">
-    <input type="hidden" name="pre" value="{{ pre }}">
-    <label>Email <input type="email" name="email" required autofocus></label>
-    <label>Mật khẩu <input type="password" name="password" required></label>
-    <button class="primary">Đăng nhập</button>
-  </form>
-  <p class="muted">Chưa có tài khoản? <a href="/register">Đăng ký</a></p>
-</section>
+<div class="auth">
+  {% include "_auth_hero.html" %}
+  <section class="auth-form">
+    <h1>Chào mừng trở lại</h1>
+    <p class="lead">Đăng nhập tài khoản phụ huynh để xem và điều chỉnh.</p>
+    {% if error %}<div class="flash bad" role="alert">{{ ui.icon("alert") }}<span>{{ error }}</span></div>{% endif %}
+    <form method="post" action="/login" autocomplete="on">
+      <input type="hidden" name="pre" value="{{ pre }}">
+      <label class="field"><span>Email</span>
+        <div class="input-icon">{{ ui.icon("message") }}<input type="email" name="email" required autofocus autocomplete="username"></div></label>
+      <label class="field"><span>Mật khẩu</span>
+        <div class="input-icon">{{ ui.icon("key") }}<input type="password" name="password" required autocomplete="current-password"></div></label>
+      <button class="btn primary block">Đăng nhập {{ ui.icon("arrow-right") }}</button>
+    </form>
+    <p class="auth-switch">Chưa có tài khoản? <a href="/register">Đăng ký</a></p>
+  </section>
+</div>
 {% endblock %}

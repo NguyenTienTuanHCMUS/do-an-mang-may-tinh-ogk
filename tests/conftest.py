@@ -65,7 +65,7 @@ class ParentSession:
 
     def enroll_code(self, child_id: int) -> str:
         self.post(f"/children/{child_id}/enroll-code")
-        return re.search(r'class="code">(\w{8})<', self.http.get(f"/children/{child_id}?tab=devices").text).group(1)
+        return re.search(r'data-copy="([A-Z0-9]{8})"', self.http.get(f"/children/{child_id}?tab=devices").text).group(1)
 
     def set_time(self, child_id: int, weekday=90, weekend=120, schedule=None, **budgets):
         sched = schedule or ALL_DAY

@@ -1,25 +1,41 @@
 {% extends "base.html" %}
+{% import "_ui.html" as ui %}
 {% block title %}Quản trị — OGK{% endblock %}
 {% block content %}
-<h1>Quản trị hệ thống</h1>
-<p class="muted">Vai trò admin chỉ quản lý tài khoản và xem số liệu tổng. Admin không xem được dữ liệu sử dụng của bất kỳ trẻ nào.</p>
-<div class="grid">
-  <section class="card stat"><h3>Thiết bị đang ghép</h3><p class="big">{{ stats.devices }}</p></section>
-  <section class="card stat"><h3>Sự kiện đang lưu</h3><p class="big">{{ stats.events }}</p></section>
-  <section class="card stat"><h3>Tên miền đã phân loại</h3><p class="big">{{ stats.categories }}</p></section>
+<div class="page-head">
+  <div class="titles">
+    <h1>Quản trị hệ thống</h1>
+    <p class="muted" style="margin:4px 0 0">Vai trò quản trị chỉ quản lý tài khoản và xem số liệu tổng — không xem được dữ liệu của bất kỳ trẻ nào.</p>
+  </div>
+</div>
+<div class="stats">
+  <section class="card stat"><span class="stat-icon">{{ ui.icon("laptop") }}</span>
+    <div><div class="stat-label">Thiết bị đang ghép</div><div class="stat-value">{{ stats.devices }}</div></div></section>
+  <section class="card stat"><span class="stat-icon good">{{ ui.icon("database") }}</span>
+    <div><div class="stat-label">Sự kiện đang lưu</div><div class="stat-value">{{ stats.events }}</div></div></section>
+  <section class="card stat"><span class="stat-icon">{{ ui.icon("globe") }}</span>
+    <div><div class="stat-label">Tên miền đã phân loại</div><div class="stat-value">{{ stats.categories }}</div></div></section>
 </div>
 <section class="card">
-  <h2>Tài khoản</h2>
-  <div class="scroll"><table>
-    <thead><tr><th>Email</th><th>Tên</th><th>Vai trò</th><th>Số trẻ</th><th>Trạng thái</th><th></th></tr></thead>
+  <div class="card-head"><h2>{{ ui.icon("users") }}Tài khoản</h2><span class="badge">{{ parents | length }} tài khoản</span></div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Tài khoản</th><th>Vai trò</th><th>Số trẻ</th><th>Trạng thái</th><th></th></tr></thead>
+    <tbody>
     {% for item in parents %}{% set p = item.p %}
-    <tr><td>{{ p.email }}</td><td>{{ p.display_name }}</td><td>{{ p.role }}</td><td>{{ item.children }}</td>
-      <td>{{ 'Vô hiệu hóa' if p.disabled else ('Khóa tạm' if item.locked else 'Hoạt động') }}</td>
-      <td>{% if p.id != parent.id %}
-        <form method="post" action="/admin/parents/{{ p.id }}/toggle" class="inline">
-          <input type="hidden" name="csrf_token" value="{{ csrf }}">
-          <button class="link">{{ 'Kích hoạt lại' if p.disabled else 'Vô hiệu hóa' }}</button></form>{% endif %}</td></tr>
+    <tr>
+      <td><div style="display:flex;align-items:center;gap:10px">{{ ui.avatar(p.display_name, p.id, "sm") }}
+        <div><b>{{ p.display_name }}</b><div class="muted small">{{ p.email }}</div></div></div></td>
+      <td><span class="badge {{ 'brand' if p.role == 'admin' }}">{{ 'Quản trị' if p.role == 'admin' else 'Phụ huynh' }}</span></td>
+      <td>{{ item.children }}</td>
+      <td>{% if p.disabled %}<span class="badge bad">Vô hiệu hóa</span>{% elif item.locked %}<span class="badge warn">Khóa tạm</span>
+          {% else %}<span class="badge good">Hoạt động</span>{% endif %}</td>
+      <td class="num">{% if p.id != parent.id %}
+        <form method="post" action="/admin/parents/{{ p.id }}/toggle" class="inline">{{ ui.csrf_field(csrf) }}
+          <button class="btn sm {{ 'good' if p.disabled else 'danger' }}">{{ 'Kích hoạt lại' if p.disabled else 'Vô hiệu hóa' }}</button></form>
+        {% else %}<span class="muted small">Bạn</span>{% endif %}</td>
+    </tr>
     {% endfor %}
+    </tbody>
   </table></div>
 </section>
 {% endblock %}

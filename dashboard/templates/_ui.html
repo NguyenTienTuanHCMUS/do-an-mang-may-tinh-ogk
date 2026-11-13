@@ -1,0 +1,30 @@
+{# Macro giao diện dùng chung. Dùng: {% import "_ui.html" as ui %} #}
+{% macro icon(name, cls="") -%}
+<svg class="i {{ cls }}" aria-hidden="true" focusable="false"><use href="/static/icons.svg#{{ name }}"></use></svg>
+{%- endmacro %}
+
+{% macro avatar(name, seed, size="") -%}
+<span class="avatar hue-{{ seed % 6 }} {{ size }}" aria-hidden="true">{{ (name or "?")[:1] | upper }}</span>
+{%- endmacro %}
+
+{% macro csrf_field(csrf) -%}
+<input type="hidden" name="csrf_token" value="{{ csrf }}">
+{%- endmacro %}
+
+{% macro empty(icon_name, title, text="") -%}
+<div class="empty">
+  <span class="empty-icon">{{ icon(icon_name) }}</span>
+  <p class="empty-title">{{ title }}</p>
+  {% if text %}<p class="muted">{{ text }}</p>{% endif %}
+</div>
+{%- endmacro %}
+
+{% macro ring(percent, label, sub="", state="") -%}
+<div class="ring {{ state }}" style="--p: {{ [percent, 100] | min }}" role="img" aria-label="{{ label }} {{ sub }}">
+  <span><b>{{ label }}</b>{% if sub %}<small>{{ sub }}</small>{% endif %}</span>
+</div>
+{%- endmacro %}
+
+{% macro copy_btn(value, label="Sao chép") -%}
+<button type="button" class="icon-btn" data-copy="{{ value }}" title="{{ label }}" aria-label="{{ label }}">{{ icon("copy") }}</button>
+{%- endmacro %}
