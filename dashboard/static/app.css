@@ -161,9 +161,10 @@ sakuga-input::part(input) { padding: 11px 14px; font-size: 15px; transition: box
 sakuga-input.mono::part(input) { font-family: var(--mono); font-size: 14px; }
 sakuga-input[data-invalid]::part(input) { box-shadow: 4px 5px 0 var(--bad); }
 sakuga-input[data-invalid]::part(input) { padding-right: 46px; }
-input[data-invalid], select[data-invalid] { box-shadow: 4px 5px 0 var(--bad); padding-right: 46px; }
+input:not([type=checkbox]):not([type=radio])[data-invalid], select[data-invalid] { box-shadow: 4px 5px 0 var(--bad); padding-right: 46px; }
+input[type=checkbox][data-invalid] { outline: 2.5px solid var(--bad); outline-offset: 2px; }
 /* Nút "!" báo lỗi (sakuga-tooltip) nằm ở mép phải ô sai; bong bóng lời nhắc bật lên phía trên nó */
-.field { position: relative; }
+.field, .check { position: relative; }
 sakuga-tooltip.err-tip { position: absolute; right: 9px; margin: 0; translate: 0 -50%; z-index: 3; }
 sakuga-tooltip.err-tip::part(button) { width: 28px; height: 28px; border-width: 2px; background: var(--bad); color: #fff;
   font: 900 15px var(--display); box-shadow: 2px 3px 0 var(--soft); }
@@ -172,6 +173,21 @@ sakuga-tooltip.err-tip::part(tip) { font: 700 14px/1.4 var(--font); color: var(-
   text-align: left; translate: calc(-100% + 24px) 0; transform-origin: calc(100% - 24px) 130%; box-shadow: 4px 5px 0 var(--bad); }
 sakuga-tooltip.err-tip::part(tip)::after { left: calc(100% - 24px); }
 sakuga-tooltip.err-tip::part(tip)::before { left: calc(100% - 24px); }
+/* Checkbox: ẩn nút "!", đặt tâm tooltip đúng giữa ô vuông, bong bóng mọc sang phải đè lên phần chữ phía trên */
+sakuga-tooltip.err-tip.at-box { right: auto; translate: -50% -50%; }
+sakuga-tooltip.err-tip.at-box::part(button) { width: 18px; height: 18px; opacity: 0; pointer-events: none; box-shadow: none; }
+sakuga-tooltip.err-tip.at-box::part(tip) { max-width: min(320px, 80vw); bottom: calc(100% + 14px); translate: -24px 0; transform-origin: 24px 130%; }
+sakuga-tooltip.err-tip.at-box::part(tip)::after, sakuga-tooltip.err-tip.at-box::part(tip)::before { left: 24px; }
+/* <sakuga-tabs> làm ô chọn hai lựa chọn, <sakuga-radio> xếp ngang cho đỡ cao */
+sakuga-tabs { display: block; margin-top: 16px; }
+sakuga-tabs::part(tab) { font: italic 750 .9rem var(--display); color: var(--ink); }
+sakuga-radio { display: block; padding: 4px 0 2px; }
+sakuga-radio::part(group) { display: flex; flex-wrap: wrap; gap: 12px 26px; }
+sakuga-radio::part(option) { font: 650 .93rem var(--font); color: var(--ink); gap: 9px; }
+sakuga-radio::part(dot) { width: 28px; height: 28px; }
+sakuga-radio::part(dot)::after { width: 15px; height: 15px; }
+sakuga-tabs:not(:defined), sakuga-radio:not(:defined) { display: block; min-height: 44px; }
+sakuga-tabs:not(:defined) option, sakuga-radio:not(:defined) option { display: none; }
 sakuga-input:not(:defined) { min-height: 46px; border: var(--bw) solid var(--edge); border-radius: 12px; background: var(--surface); }
 .input-icon { position: relative; }
 .input-icon > .i { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); }

@@ -237,11 +237,14 @@
         <input type="text" name="name" placeholder="vd: RobloxPlayerBeta.exe" list="seen" maxlength="80"
                title="Gợi ý lấy từ các ứng dụng con đã dùng"></label>
       <datalist id="seen">{% for a in seen_apps %}<option value="{{ a }}">{% endfor %}</datalist>
-      <label class="field"><span>Hành động</span><select name="action">
-        <option value="block">Chặn</option><option value="allow">Cho phép, tính giờ theo nhóm</option></select></label>
-      <label class="field" style="flex:0 1 170px"><span>Nhóm</span><select name="group">
-        {% for g in groups %}<option value="{{ g }}" {{ 'selected' if g == 'games' }}>{{ APP_GROUP_LABELS[g] }}</option>{% endfor %}</select></label>
+      <div class="field" style="flex:0 1 auto"><span>Hành động</span>
+        <input type="hidden" name="action" value="block">
+        <sakuga-tabs label="Hành động" data-input="action">
+          <option value="block">Chặn</option><option value="allow">Cho phép, tính giờ theo nhóm</option></sakuga-tabs></div>
     </div>
+    <div class="field" style="margin:14px 0 0"><span>Nhóm</span>
+      <sakuga-radio name="group" label="Nhóm" value="games">
+        {% for g in groups %}<option value="{{ g }}">{{ APP_GROUP_LABELS[g] }}</option>{% endfor %}</sakuga-radio></div>
     <div class="row" style="margin-top:12px">
       <label class="field"><span>Lý do hiển thị cho con</span>
         <sakuga-input name="reason" label="Lý do hiển thị cho con" maxlength="120" placeholder="vd: Trò chơi này dành cho tuổi 13+"></sakuga-input></label>

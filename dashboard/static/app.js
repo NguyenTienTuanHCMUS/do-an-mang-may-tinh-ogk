@@ -175,6 +175,17 @@
     if (el.hasAttribute("autofocus")) inp.focus();
   });
 
+  // ---------- <sakuga-tabs> dùng làm ô chọn trong form ----------
+  // Component chỉ vẽ tab, không gửi giá trị theo form; giá trị được đồng bộ vào ô ẩn cùng form có name = data-input.
+  document.querySelectorAll("sakuga-tabs[data-input]").forEach(function (t) {
+    var form = t.closest("form");
+    var hidden = form && form.querySelector('input[type=hidden][name="' + t.dataset.input + '"]');
+    if (!hidden) return;
+    var start = Array.prototype.findIndex.call(t.querySelectorAll("option"), function (o) { return o.value === hidden.value; });
+    if (start > 0) t.selected = start;
+    t.addEventListener("change", function (e) { hidden.value = e.detail.value; });
+  });
+
   // ---------- Báo lỗi nhập liệu bằng <sakuga-tooltip> thay cho bong bóng mặc định của trình duyệt ----------
   // Khi gửi form, trình duyệt bắn sự kiện "invalid" cho từng ô sai. Ta chặn bong bóng gốc, gắn một nút "!" ở mép phải ô
   // (sakuga-tooltip) và bật lời nhắc lên cho ô sai đầu tiên; gõ sửa đúng thì nút tự biến mất.
@@ -183,7 +194,8 @@
   function message(el) {
     if (el.internals) return el.internals.validationMessage || "Ô này chưa hợp lệ.";
     var v = el.validity;                         // ô gốc: viết lại lời nhắc bằng tiếng Việt, không phụ thuộc ngôn ngữ trình duyệt
-    if (v.valueMissing) return el.tagName === "SELECT" ? "Vui lòng chọn một mục." : "Vui lòng điền ô này.";
+    if (v.valueMissing) return el.type === "checkbox" ? "Vui lòng đánh dấu ô này để tiếp tục."
+      : el.tagName === "SELECT" ? "Vui lòng chọn một mục." : "Vui lòng điền ô này.";
     if (v.badInput) return "Vui lòng nhập một số.";
     if (v.rangeUnderflow) return "Nhỏ nhất là " + el.min + ".";
     if (v.rangeOverflow) return "Lớn nhất là " + el.max + ".";
@@ -205,7 +217,10 @@
       t.box.appendChild(tip);
     }
     tip.setAttribute("text", message(el));
+    var box = el.type === "checkbox" || el.type === "radio";
+    tip.classList.toggle("at-box", box);           // ô vuông nhỏ: bong bóng trỏ thẳng vào ô, không đặt nút "!" ở mép phải
     tip.style.top = (el.offsetTop + el.offsetHeight / 2) + "px";
+    tip.style.left = box ? (el.offsetLeft + el.offsetWidth / 2) + "px" : "";
     el.setAttribute("data-invalid", "");
     if (open) { tip.hide(); requestAnimationFrame(function () { tip.show(); }); }
     return true;
