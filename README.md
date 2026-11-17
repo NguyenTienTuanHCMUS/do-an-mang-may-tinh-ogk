@@ -184,6 +184,9 @@ Chưa làm (CÓ THÌ TỐT): thưởng giờ theo nhiệm vụ, proxy HTTP(S)/WF
 - **Không có chế độ ẩn**: dịch vụ mang tên rõ ràng trong `services.msc`; nếu Tray UI không hiển thị được biểu tượng trong
   ~90 giây dù đã thử mở lại, agent ghi cảnh báo và **tự dừng**.
 - **Quota tính theo trẻ**, cộng dồn mọi thiết bị (máy chủ trả `used_other_devices_sec` ở mỗi nhịp tim).
+- **Giao diện dashboard** theo phong cách [Sakuga VFX](https://github.com/finktheartist/sakuga-vfx) (MIT): lõi hiệu ứng
+  được chép nguyên văn vào `dashboard/static/sakuga/` (kèm LICENSE), tải từ chính máy chủ nên vẫn đúng CSP `script-src 'self'`.
+  Mọi nút, công tắc vẫn là thẻ HTML gốc; hiệu ứng chỉ trang trí và tự tắt khi Windows bật “giảm chuyển động”.
 - **Giới hạn đã biết** của lọc DNS (VPN, truy cập bằng IP, Safe Mode, USB boot…): xem `docs/BaoCaoKyThuatMang_nhap.md` mục M3.
 
 ## 5. Phạm vi sử dụng hợp pháp
