@@ -41,7 +41,7 @@
     <form method="post" action="/children">
       {{ ui.csrf_field(csrf) }}
       <div class="row">
-        <label class="field"><span>Tên gọi</span><input type="text" name="name" maxlength="40" required placeholder="Ví dụ: Bé Na"></label>
+        <label class="field"><span>Tên gọi</span><sakuga-input name="name" label="Tên gọi" maxlength="40" required placeholder="Ví dụ: Bé Na"></sakuga-input></label>
         <label class="field" style="flex:0 1 120px"><span>Năm sinh</span>
           <input type="number" name="birth_year" min="{{ year - 18 }}" max="{{ year - 3 }}" required placeholder="{{ year - 9 }}"></label>
       </div>

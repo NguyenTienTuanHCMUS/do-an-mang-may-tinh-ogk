@@ -244,9 +244,9 @@
     </div>
     <div class="row" style="margin-top:12px">
       <label class="field"><span>Lý do hiển thị cho con</span>
-        <input type="text" name="reason" maxlength="120" placeholder="vd: Trò chơi này dành cho tuổi 13+"></label>
+        <sakuga-input name="reason" label="Lý do hiển thị cho con" maxlength="120" placeholder="vd: Trò chơi này dành cho tuổi 13+"></sakuga-input></label>
       <label class="field"><span>SHA-256 (không bắt buộc)</span>
-        <input type="text" name="sha256" class="mono" maxlength="64" placeholder="64 ký tự hex"></label>
+        <sakuga-input name="sha256" class="mono" label="SHA-256" maxlength="64" placeholder="64 ký tự hex"></sakuga-input></label>
     </div>
     <button class="btn primary" style="margin-top:14px">{{ ui.icon("plus") }}Thêm luật</button>
   </form>
@@ -403,7 +403,7 @@
           {% if r.type == 'more_time' %}<label class="field" style="flex:0 1 110px"><span>Số phút</span>
             <input type="number" name="minutes" min="5" max="120" value="{{ r.minutes }}"></label>{% endif %}
           <label class="field"><span>Lời nhắn cho con</span>
-            <input type="text" name="note" maxlength="300" placeholder="vd: Con làm xong bài rồi nghỉ nhé"></label>
+            <sakuga-input name="note" label="Lời nhắn cho con" maxlength="300" placeholder="vd: Con làm xong bài rồi nghỉ nhé"></sakuga-input></label>
         </div>
         <div class="row" style="margin-top:12px">
           <button class="btn good" name="decision" value="approve">{{ ui.icon("check") }}Đồng ý</button>
@@ -469,7 +469,7 @@
   <p class="card-sub">Xóa mọi sự kiện, thống kê và yêu cầu trên máy chủ, đồng thời ra lệnh cho máy của con xóa bộ đệm. Không thể hoàn tác.</p>
   <form method="post" action="/children/{{ child.id }}/wipe" class="row">
     {{ ui.csrf_field(csrf) }}
-    <label class="field"><span>Gõ XOA để xác nhận</span><input type="text" name="confirm" required autocomplete="off"></label>
+    <label class="field"><span>Gõ XOA để xác nhận</span><sakuga-input name="confirm" label="Gõ XOA để xác nhận" placeholder="XOA" required autocomplete="off"></sakuga-input></label>
     <button class="btn danger solid">{{ ui.icon("trash") }}Xóa dữ liệu</button>
   </form>
 </section>
@@ -478,7 +478,7 @@
   <p class="card-sub">Xóa hồ sơ, chính sách, thiết bị đã ghép và toàn bộ dữ liệu.</p>
   <form method="post" action="/children/{{ child.id }}/delete" class="row">
     {{ ui.csrf_field(csrf) }}
-    <label class="field"><span>Gõ XOA để xác nhận</span><input type="text" name="confirm" required autocomplete="off"></label>
+    <label class="field"><span>Gõ XOA để xác nhận</span><sakuga-input name="confirm" label="Gõ XOA để xác nhận" placeholder="XOA" required autocomplete="off"></sakuga-input></label>
     <button class="btn danger solid">{{ ui.icon("trash") }}Xóa hồ sơ</button>
   </form>
 </section>

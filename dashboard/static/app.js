@@ -147,6 +147,114 @@
     });
   });
 
+  // ---------- <sakuga-input>: bổ sung những gì component chưa có ----------
+  // Component không chuyển required/minlength/maxlength vào ô thật và không gửi form khi nhấn Enter
+  // (ô nằm trong shadow DOM). Ở đây chép thuộc tính vào ô bên trong, báo lỗi qua ElementInternals
+  // để trình duyệt chặn gửi form như ô gốc, và đặt name để trình quản lý mật khẩu nhận ra ô.
+  document.querySelectorAll("sakuga-input").forEach(function (el) {
+    var inp = el.shadowRoot && el.shadowRoot.querySelector("input");
+    if (!inp || !el.internals) return;
+    if (el.getAttribute("name")) inp.name = el.getAttribute("name");
+    if (el.hasAttribute("maxlength")) inp.maxLength = +el.getAttribute("maxlength");
+    var min = +el.getAttribute("minlength") || 0, req = el.hasAttribute("required");
+    inp.required = req;
+    function check() {
+      var v = inp.value, msg = "";
+      if (req && !v.trim()) msg = "Vui lòng điền ô này.";
+      else if (min && v && v.length < min) msg = "Cần ít nhất " + min + " ký tự (hiện có " + v.length + ").";
+      else if (inp.type === "email" && v && inp.validity.typeMismatch) msg = "Email chưa đúng dạng, ví dụ: me@email.com";
+      if (msg) el.internals.setValidity({ customError: true }, msg, inp); else el.internals.setValidity({});
+      return !msg;
+    }
+    check();
+    inp.addEventListener("input", check);
+    inp.addEventListener("keydown", function (e) {
+      var form = el.closest("form");
+      if (e.key === "Enter" && !e.isComposing && form) { e.preventDefault(); form.requestSubmit(); }
+    });
+    if (el.hasAttribute("autofocus")) inp.focus();
+  });
+
+  // ---------- Báo lỗi nhập liệu bằng <sakuga-tooltip> thay cho bong bóng mặc định của trình duyệt ----------
+  // Khi gửi form, trình duyệt bắn sự kiện "invalid" cho từng ô sai. Ta chặn bong bóng gốc, gắn một nút "!" ở mép phải ô
+  // (sakuga-tooltip) và bật lời nhắc lên cho ô sai đầu tiên; gõ sửa đúng thì nút tự biến mất.
+  var lastInvalid = 0;
+  function validity(el) { return el.internals ? el.internals.validity : el.validity; }
+  function message(el) {
+    if (el.internals) return el.internals.validationMessage || "Ô này chưa hợp lệ.";
+    var v = el.validity;                         // ô gốc: viết lại lời nhắc bằng tiếng Việt, không phụ thuộc ngôn ngữ trình duyệt
+    if (v.valueMissing) return el.tagName === "SELECT" ? "Vui lòng chọn một mục." : "Vui lòng điền ô này.";
+    if (v.badInput) return "Vui lòng nhập một số.";
+    if (v.rangeUnderflow) return "Nhỏ nhất là " + el.min + ".";
+    if (v.rangeOverflow) return "Lớn nhất là " + el.max + ".";
+    if (v.stepMismatch) return "Vui lòng nhập số nguyên.";
+    if (v.tooShort) return "Cần ít nhất " + el.minLength + " ký tự.";
+    if (v.typeMismatch || v.patternMismatch) return "Giá trị chưa đúng dạng.";
+    return el.validationMessage || "Ô này chưa hợp lệ.";
+  }
+  function tipOf(el) {
+    var box = el.closest(".field") || el.parentElement;
+    return { box: box, tip: box.querySelector(":scope > sakuga-tooltip.err-tip") };
+  }
+  function showError(el, open) {
+    if (!customElements.get("sakuga-tooltip")) return false;
+    var t = tipOf(el), tip = t.tip;
+    if (!tip) {
+      tip = document.createElement("sakuga-tooltip");
+      tip.className = "err-tip"; tip.setAttribute("label", "Lỗi nhập liệu"); tip.textContent = "!";
+      t.box.appendChild(tip);
+    }
+    tip.setAttribute("text", message(el));
+    tip.style.top = (el.offsetTop + el.offsetHeight / 2) + "px";
+    el.setAttribute("data-invalid", "");
+    if (open) { tip.hide(); requestAnimationFrame(function () { tip.show(); }); }
+    return true;
+  }
+  function clearError(el) {
+    el.removeAttribute("data-invalid");
+    var tip = tipOf(el).tip;
+    if (!tip) return;
+    tip.hide();
+    setTimeout(function () { if (!tip.open) tip.remove(); }, 300);
+  }
+  document.addEventListener("invalid", function (e) {
+    var el = e.target, first = Date.now() - lastInvalid > 80;
+    lastInvalid = Date.now();
+    if (!showError(el, first)) return;          // không có tooltip thì để trình duyệt tự báo
+    e.preventDefault();
+    if (first) el.focus();
+  }, true);
+  document.addEventListener("input", function (e) {
+    var el = e.target;                          // sự kiện từ ô trong shadow DOM được quy về thẻ <sakuga-input>
+    if (!el.hasAttribute || !el.hasAttribute("data-invalid")) return;
+    if (validity(el).valid) clearError(el); else showError(el, false);
+  });
+
+  // ---------- Ô nhập gốc còn lại (danh sách tên miền nhiều dòng, số phút…): bụi bay từ con trỏ ----------
+  var meas = document.createElement("canvas").getContext("2d");
+  document.querySelectorAll("textarea, input[type=text], input[type=number]").forEach(function (t) {
+    t.addEventListener("focus", function () {
+      if (!live()) return;
+      var c = fx.at(t, 1, 0);
+      fx.ticks(c.x - 6, c.y - 4, { dir: -1.05, n: 3, r: 5, len: 14, fan: 0.36, life: 0.45 });
+    });
+    t.addEventListener("input", function () {
+      if (!live()) return;
+      var cs = getComputedStyle(t), b = t.getBoundingClientRect();
+      meas.font = cs.fontWeight + " " + cs.fontSize + " " + cs.fontFamily;
+      var pos = t.selectionStart == null ? t.value.length : t.selectionStart;
+      var lines = t.value.slice(0, pos).split("\n"), row = lines.length - 1;
+      var lh = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.45;
+      var x = b.left + scrollX + parseFloat(cs.paddingLeft) - t.scrollLeft + Math.min(b.width - 30, meas.measureText(lines[row]).width);
+      var y = t.tagName === "TEXTAREA"
+        ? b.top + scrollY + parseFloat(cs.paddingTop) + (row + 0.5) * lh - t.scrollTop
+        : b.top + scrollY + b.height / 2;
+      if (y < b.top + scrollY || y > b.bottom + scrollY) return;   // con trỏ đang ở phần bị cuộn khuất
+      fx.puff(x, y + 6, { size: 4 + Math.random() * 2, n: 2, vy: -22, vx: (Math.random() - 0.5) * 20, life: 0.4 });
+      if (Math.random() < 0.3) fx.shards(x, y, { n: 2, speed: 110, size: 3, life: 0.5 });
+    });
+  });
+
   // ---------- Thông báo vừa lao vào và tiếp đất (CSS lo chuyển động, ở đây thêm bụi) ----------
   if (live()) {
     document.querySelectorAll(".flash").forEach(function (f) {

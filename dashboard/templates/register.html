@@ -12,16 +12,16 @@
     <form method="post" action="/register">
       <input type="hidden" name="pre" value="{{ pre }}">
       <label class="field"><span>Email</span>
-        <input type="email" name="email" value="{{ email or '' }}" required autocomplete="username"></label>
+        <sakuga-input type="email" name="email" label="Email" value="{{ email or '' }}" placeholder="phuhuynh@email.com" required autocomplete="username"></sakuga-input></label>
       <label class="field"><span>Tên hiển thị với con</span>
-        <input type="text" name="display_name" value="{{ display_name or '' }}" maxlength="60" required placeholder="Ví dụ: Mẹ Lan">
+        <sakuga-input name="display_name" label="Tên hiển thị với con" value="{{ display_name or '' }}" maxlength="60" required placeholder="Ví dụ: Mẹ Lan"></sakuga-input>
         <small class="hint">Con sẽ thấy tên này khi một luật được giải thích, ví dụ “Luật do Mẹ Lan đặt”.</small></label>
       <div class="row">
         <label class="field"><span>Mật khẩu</span>
-          <input type="password" name="password" minlength="10" required autocomplete="new-password">
+          <sakuga-input type="password" name="password" label="Mật khẩu" minlength="10" required autocomplete="new-password"></sakuga-input>
           <small class="hint">Tối thiểu 10 ký tự.</small></label>
         <label class="field"><span>Nhập lại mật khẩu</span>
-          <input type="password" name="password2" minlength="10" required autocomplete="new-password"></label>
+          <sakuga-input type="password" name="password2" label="Nhập lại mật khẩu" minlength="10" required autocomplete="new-password"></sakuga-input></label>
       </div>
       <button class="btn primary block">Tạo tài khoản {{ ui.icon("arrow-right") }}</button>
     </form>

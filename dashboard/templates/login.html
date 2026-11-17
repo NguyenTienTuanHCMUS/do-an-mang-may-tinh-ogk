@@ -12,9 +12,9 @@
     <form method="post" action="/login" autocomplete="on">
       <input type="hidden" name="pre" value="{{ pre }}">
       <label class="field"><span>Email</span>
-        <div class="input-icon">{{ ui.icon("message") }}<input type="email" name="email" required autofocus autocomplete="username"></div></label>
+        <sakuga-input type="email" name="email" label="Email" placeholder="phuhuynh@email.com" required autofocus autocomplete="username"></sakuga-input></label>
       <label class="field"><span>Mật khẩu</span>
-        <div class="input-icon">{{ ui.icon("key") }}<input type="password" name="password" required autocomplete="current-password"></div></label>
+        <sakuga-input type="password" name="password" label="Mật khẩu" required autocomplete="current-password"></sakuga-input></label>
       <button class="btn primary block">Đăng nhập {{ ui.icon("arrow-right") }}</button>
     </form>
     <p class="auth-switch">Chưa có tài khoản? <a href="/register">Đăng ký</a></p>
