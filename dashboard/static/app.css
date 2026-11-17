@@ -167,7 +167,11 @@ input[data-invalid], select[data-invalid] { box-shadow: 4px 5px 0 var(--bad); pa
 sakuga-tooltip.err-tip { position: absolute; right: 9px; margin: 0; translate: 0 -50%; z-index: 3; }
 sakuga-tooltip.err-tip::part(button) { width: 28px; height: 28px; border-width: 2px; background: var(--bad); color: #fff;
   font: 900 15px var(--display); box-shadow: 2px 3px 0 var(--soft); }
-sakuga-tooltip.err-tip::part(tip) { font: 700 14px/1.4 var(--font); color: var(--ink); max-width: 240px; }
+/* Bong bóng mọc sang trái từ nút "!" (đuôi trỏ đúng vào nút), nên ô sát mép phải vẫn không bị tràn màn hình */
+sakuga-tooltip.err-tip::part(tip) { font: 700 14px/1.4 var(--font); color: var(--ink); max-width: 240px; min-width: 0;
+  text-align: left; translate: calc(-100% + 24px) 0; transform-origin: calc(100% - 24px) 130%; box-shadow: 4px 5px 0 var(--bad); }
+sakuga-tooltip.err-tip::part(tip)::after { left: calc(100% - 24px); }
+sakuga-tooltip.err-tip::part(tip)::before { left: calc(100% - 24px); }
 sakuga-input:not(:defined) { min-height: 46px; border: var(--bw) solid var(--edge); border-radius: 12px; background: var(--surface); }
 .input-icon { position: relative; }
 .input-icon > .i { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); }
@@ -222,8 +226,8 @@ sakuga-input:not(:defined) { min-height: 46px; border: var(--bw) solid var(--edg
 
 /* ---------- Đăng nhập / đăng ký ---------- */
 .auth { display: grid; grid-template-columns: 1.05fr 1fr; max-width: 940px; margin: 28px auto; background: var(--surface);
-        border: var(--bw) solid var(--edge); border-radius: 22px; overflow: hidden; box-shadow: var(--shadow-lg); }
-.auth-hero { padding: 38px; color: #1d1a4a; border-right: var(--bw) solid var(--edge);
+        border: var(--bw) solid var(--edge); border-radius: 22px; box-shadow: var(--shadow-lg); }
+.auth-hero { padding: 38px; color: #1d1a4a; border-right: var(--bw) solid var(--edge); border-radius: 19.5px 0 0 19.5px;
   background: radial-gradient(circle, rgba(29, 26, 74, .14) 1.4px, transparent 1.7px) 0 0 / 12px 12px, #8f8df7;
   display: flex; flex-direction: column; gap: 18px; }
 .auth-hero .brand { color: #1d1a4a; }
@@ -456,7 +460,7 @@ details.diff summary::-webkit-details-marker { display: none; }
 @media (max-width: 760px) {
   body { font-size: 14.5px; }
   .auth { grid-template-columns: 1fr; margin: 4px 0; border-radius: 18px; }
-  .auth-hero { padding: 24px; gap: 14px; border-right: 0; border-bottom: var(--bw) solid var(--edge); }
+  .auth-hero { padding: 24px; gap: 14px; border-right: 0; border-bottom: var(--bw) solid var(--edge); border-radius: 15.5px 15.5px 0 0; }
   .auth-hero h2 { font-size: 1.3rem; }
   .auth-hero ul, .auth-hero .fineprint { display: none; }
   .auth-form { padding: 24px; }
