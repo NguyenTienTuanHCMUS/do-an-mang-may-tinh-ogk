@@ -33,6 +33,21 @@ templates = Jinja2Templates(directory=str(config.ROOT_DIR / "dashboard" / "templ
 templates.env.filters["ts"] = fmt_ts
 templates.env.globals.update(CATEGORY_LABELS=CATEGORY_LABELS, APP_GROUP_LABELS=APP_GROUP_LABELS)
 
+
+_STATIC_DIR = config.ROOT_DIR / "dashboard" / "static"
+
+
+def asset(path: str) -> str:
+    """Đường dẫn /static kèm ?v=<mtime> để trình duyệt tải lại khi file đổi."""
+    try:
+        v = int((_STATIC_DIR / path).stat().st_mtime)
+    except OSError:
+        v = 0
+    return f"/static/{path}?v={v}"
+
+
+templates.env.globals["asset"] = asset
+
 SESSION_COOKIE = "ogk_session"
 PRE_COOKIE = "ogk_pre"
 _EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")

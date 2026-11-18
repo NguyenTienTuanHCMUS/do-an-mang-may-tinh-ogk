@@ -6,7 +6,7 @@
   <meta name="color-scheme" content="light dark">
   <title>{% block title %}OGK — Đồng hành cùng con{% endblock %}</title>
   <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/static/app.css">
+  <link rel="stylesheet" href="{{ asset('app.css') }}">
 </head>
 <body>
 {% block appbar %}
@@ -33,11 +33,11 @@
 </main>
 <footer>{{ ui.icon("shield") }}<span>Công cụ đồng hành, không phải phần mềm theo dõi lén. Trẻ luôn thấy biểu tượng ở khay hệ thống
   và xem được cùng báo cáo với ba mẹ. Không ghi URL đầy đủ, nội dung gõ phím hay ảnh màn hình.</span></footer>
-<script src="/static/sakuga/core.js"></script>
-<script src="/static/sakuga/input.js"></script>
-<script src="/static/sakuga/tooltip.js"></script>
-<script src="/static/sakuga/radio.js"></script>
-<script src="/static/sakuga/tabs.js"></script>
-<script src="/static/app.js"></script>
+<script src="{{ asset('sakuga/core.js') }}"></script>
+<script src="{{ asset('sakuga/input.js') }}"></script>
+<script src="{{ asset('sakuga/tooltip.js') }}"></script>
+<script src="{{ asset('sakuga/radio.js') }}"></script>
+<script src="{{ asset('sakuga/tabs.js') }}"></script>
+<script src="{{ asset('app.js') }}"></script>
 </body>
 </html>
