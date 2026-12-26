@@ -24,7 +24,7 @@ MÁY CỦA TRẺ (Windows 10/11)                      MÁY CHỦ (LAN hoặc VPS
 | `dashboard/` | Giao diện web của phụ huynh (Jinja2 + JS thuần, không tải gì từ bên thứ ba) |
 | `agent/` | OGK-Agent: dịch vụ Windows + Tray UI cho trẻ + bộ cài |
 | `data/domain_categories.csv` | Bảng phân loại 242 tên miền theo 6 nhóm |
-| `tests/` | 34 unit test + 9 kịch bản tích hợp, `tests/data/test_domains.csv` là bộ tên miền nghiệm thu |
+| `tests/` | 35 unit test + 9 kịch bản tích hợp, `tests/data/test_domains.csv` là bộ tên miền nghiệm thu |
 | `docs/` | PRIVACY, THREATMODEL, AI_USAGE, bản nháp báo cáo và phụ lục M1–M6 |
 | `tools/measure.py` | Đo độ trễ DNS (p50/p95), CPU/RAM của agent cho phụ lục M4 |
 | `tools/build_exe.py` | Đóng gói bộ cài `dist/OGK-Setup.exe` cho máy trẻ |
@@ -155,7 +155,7 @@ nslookup -port=15353 facebook.com 127.0.0.1      # DNS proxy thử nghiệm ở 
 
 | Mục | BẮT BUỘC | NÊN CÓ |
 |---|---|---|
-| **F1 Thời gian** | Hạn mức ngày thường/cuối tuần · lịch tuần 7×48 · đếm thời gian dùng thật (không tính khi khóa máy hoặc không thao tác quá 5 phút) · cảnh báo 10/5/1 phút + ân hạn 60 giây · chống chỉnh đồng hồ | Ngân sách theo nhóm ứng dụng |
+| **F1 Thời gian** | Hạn mức ngày thường/cuối tuần · lịch tuần 7×48 · đếm thời gian dùng thật (không tính khi không thao tác quá 5 phút; giới hạn đã biết: trên Windows 10, màn hình khóa vẫn bị tính cho tới khi đủ 5 phút đó) · cảnh báo 10/5/1 phút + ân hạn 60 giây · chống chỉnh đồng hồ | Ngân sách theo nhóm ứng dụng |
 | **F2 Lọc** | Chặn ứng dụng theo tên + SHA-256 (+ tên gốc trong tài nguyên phiên bản) · cửa sổ giải thích lý do · DNS proxy 127.0.0.1:53 chặn cả tên miền con · 6 nhóm phân loại, chính sách mặc định 6–11 tuổi · SafeSearch bằng bản ghi DNS | Chặn điểm cuối DoH + canary NXDOMAIN · tự đặt lại DNS khi bị đổi + tường lửa chặn cổng 53/853 ra ngoài |
 | **F3 Báo cáo** | Lược đồ sự kiện tối thiểu · dashboard (theo ngày, theo tuần, top 10 ứng dụng/tên miền, số lần chặn, yêu cầu) · màn hình “Hôm nay em đã dùng gì” · tự xóa sau 90 ngày · nút “Xóa toàn bộ dữ liệu của con tôi” · PRIVACY.md | Xuất báo cáo tuần ra CSV |
 | **F4 Điều khiển** | 1 phụ huynh : n trẻ : m thiết bị · chính sách có hiệu lực ≤ 60 giây, lệnh khẩn ≤ 5 giây (WebSocket) · chính sách đánh phiên bản + chữ ký Ed25519 · nhật ký kiểm toán (trẻ xem được) | Gỡ cài đặt bằng mật khẩu phụ huynh |

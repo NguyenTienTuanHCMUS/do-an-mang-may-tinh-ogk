@@ -19,7 +19,7 @@ log = logging.getLogger("ogk.win")
 _NO_WINDOW = 0x08000000
 SERVICE_NAME = "OGKAgent"
 RUN_KEY = r"SOFTWARE\Microsoft\Windows\CurrentVersion\Run"
-FIREWALL_RULES = ("OGK-Block-DNS-UDP", "OGK-Block-DNS-TCP", "OGK-Block-DoT")
+FIREWALL_RULES = ("OGK-Block-DNS-UDP", "OGK-Block-DNS-TCP", "OGK-Block-DoT", "OGK-Block-DNS-User")
 _SYSTEM_USERS = ("NT AUTHORITY\\", "Window Manager\\", "Font Driver Host\\")
 # Không bao giờ kết thúc các tiến trình nền tảng của Windows, kể cả khi luật ghi nhầm.
 PROTECTED_NAMES = {
@@ -229,6 +229,12 @@ def firewall_apply(upstreams: list[str]) -> None:
     _run(base + ["name=OGK-Block-DNS-UDP", "protocol=UDP", "remoteport=53", f"remoteip={remote}"])
     _run(base + ["name=OGK-Block-DNS-TCP", "protocol=TCP", "remoteport=53", f"remoteip={remote}"])
     _run(base + ["name=OGK-Block-DoT", "protocol=TCP", "remoteport=853"])
+    # Luật trên phải chừa upstream (có mạng cấp thẳng 8.8.8.8), nên chặn thêm mọi DNS ra ngoài, cả IPv6, từ
+    # người đang ngồi máy (nhóm INTERACTIVE = IU). Agent chạy bằng LocalSystem nên không bị luật này chặn.
+    everywhere = ",".join(f"'{r}'" for r in [*ipv4_complement([]).split(","), "::2-" + ":".join(["ffff"] * 8)])
+    _ps("foreach ($p in 'UDP','TCP') { New-NetFirewallRule -DisplayName 'OGK-Block-DNS-User' -Direction Outbound "
+        f"-Action Block -Protocol $p -RemotePort 53 -RemoteAddress {everywhere} -LocalUser 'D:(A;;CC;;;IU)' "
+        "-ErrorAction Stop | Out-Null }")
 
 
 def firewall_remove() -> None:

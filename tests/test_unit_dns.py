@@ -137,3 +137,16 @@ def test_proxy_answers_blocked_rewritten_and_forwarded_queries():
     assert str(ask("olm.vn").rr[0].rdata) == "93.184.216.34"
     assert ("www.facebook.com", "block") in seen and ("olm.vn", "allow") in seen
     assert proxy.stats["blocked"] == 2 and proxy.stats["rewritten"] == 1
+
+
+def test_firewall_blocks_direct_dns_from_the_person_at_the_pc(monkeypatch):
+    """Trẻ hỏi thẳng upstream (kể cả 8.8.8.8 hay IPv6) phải bị chặn; loopback và agent thì không."""
+    from ogk_agent import winutil
+    scripts = []
+    monkeypatch.setattr(winutil, "_run", lambda args: True)
+    monkeypatch.setattr(winutil, "_ps", lambda script: scripts.append(script) or "")
+    winutil.firewall_apply(["192.168.1.1", "8.8.8.8"])
+    assert len(scripts) == 1
+    assert "'0.0.0.1-126.255.255.255','128.0.0.0-255.255.255.254','::2-ffff:" in scripts[0]
+    assert "-LocalUser 'D:(A;;CC;;;IU)'" in scripts[0] and "-RemotePort 53" in scripts[0]
+    assert "OGK-Block-DNS-User" in winutil.FIREWALL_RULES  # để gỡ cài đặt xóa được luật này

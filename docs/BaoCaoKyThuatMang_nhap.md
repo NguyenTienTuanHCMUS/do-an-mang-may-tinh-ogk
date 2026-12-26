@@ -60,7 +60,7 @@ tên miền, không biết URL hay nội dung; (2) hỗ trợ tên miền con v�
 
 | # | Kỹ thuật | Mô tả | Biện pháp trong sản phẩm | Kết quả thử nghiệm thực tế |
 |---|---|---|---|---|
-| 1 | Đổi DNS thủ công | Vào thiết lập card mạng đặt DNS 8.8.8.8 | Tài khoản Standard không đổi được; agent kiểm tra mỗi 30 giây và đặt lại 127.0.0.1, ghi cảnh báo `dns_changed`; tường lửa chặn UDP/TCP 53 ra ngoài trừ upstream | **[NHÓM ĐO]** |
+| 1 | Đổi DNS thủ công | Vào thiết lập card mạng đặt DNS 8.8.8.8 | Tài khoản Standard không đổi được; agent kiểm tra mỗi 30 giây và đặt lại 127.0.0.1, ghi cảnh báo `dns_changed`; tường lửa chặn mọi truy vấn DNS (cổng 53, cả IPv6) đi thẳng ra ngoài từ người đang ngồi máy, chỉ agent được hỏi upstream | **[NHÓM ĐO]** |
 | 2 | DNS-over-HTTPS | Bật “Secure DNS” trong Chrome/Firefox | Chặn 20 điểm cuối DoH phổ biến (NXDOMAIN); trả NXDOMAIN cho canary `use-application-dns.net` để Firefox tự tắt DoH; Chrome ở chế độ tự động chỉ nâng cấp khi DNS hệ thống hỗ trợ DoH (127.0.0.1 thì không). Khuyến nghị đặt chính sách trình duyệt `DnsOverHttpsMode=off` | **[NHÓM ĐO]** bật DoH với nhà cung cấp tùy chỉnh và ghi lại |
 | 3 | DNS-over-TLS | Ứng dụng tự mở TCP 853 | Luật tường lửa `OGK-Block-DoT` chặn TCP 853 ra ngoài | **[NHÓM ĐO]** |
 | 4 | VPN / proxy công cộng | Cài VPN hoặc dùng web proxy | Không chặn được ở tầng DNS. Đối phó: tài khoản Standard không cài được VPN cần driver; thêm luật chặn tên ứng dụng VPN; miền của web proxy có thể đưa vào danh sách chặn | **[NHÓM ĐO]** — **rủi ro còn lại, chấp nhận và nêu rõ** |

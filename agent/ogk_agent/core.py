@@ -681,7 +681,7 @@ class Agent:
         upstreams = self._upstreams(adapters)
         if upstreams != self._fw_upstreams:
             self.dns.upstreams = upstreams
-            winutil.firewall_apply(upstreams)  # chặn cổng 53/853 đi thẳng ra ngoài, trừ upstream
+            winutil.firewall_apply(upstreams)  # chặn cổng 53/853 đi thẳng ra ngoài, chỉ agent được hỏi upstream
             self._fw_upstreams = upstreams
 
     def _tray_watchdog(self) -> None:
