@@ -27,7 +27,8 @@ Những việc nhóm đã tự chạy và kiểm chứng trên máy phát triể
 
 - [x] Chạy lại `pytest -v`: **43/43 bài kiểm thử đạt** (**34 kiểm thử đơn vị + 9 kịch bản tích hợp**), gồm kịch bản chạy Uvicorn + TLS thật, ghim chứng chỉ và lệnh khẩn qua WebSocket.
 - [x] Chạy thử agent ở chế độ console (`--dry-lock`) trên một máy: DNS proxy ở cổng thử `127.0.0.1:15353` (chặn tên miền bị cấm, SafeSearch cho Google, NXDOMAIN cho canary DoH, miễn chặn miền giáo dục và Tổng đài 111).
-- [x] Chạy công cụ đo `tools/measure.py` đo độ trễ DNS (60 mẫu qua router và 60 mẫu qua agent cổng 15353) và đo CPU/RAM của tiến trình agent trong chế độ console.
+- [x] Chạy công cụ đo `tools/measure.py` và đo thực tế chế độ console trên máy nhóm: DNS không agent (`192.168.1.1:53`, 60 mẫu), DNS qua agent (`127.0.0.1:15353`, 60 mẫu), CPU/RAM rảnh (35 mẫu) & tải DNS liên tục (35 mẫu), độ trễ chính sách (30 mẫu) và độ trễ lệnh khẩn qua WebSocket (30 mẫu), kịch bản dừng máy chủ M5.
+- [x] Kiểm chứng kịch bản đổi tên `C:\Windows\System32\notepad.exe` → `game.exe` trên Windows 11 thật: agent phát hiện theo SHA-256 và đóng tiến trình sau 0,1 giây.
 - [x] Đối chiếu trích dẫn pháp lý Chương 7 với Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15 (Điều 24, khoản 2: mốc từ đủ 07 tuổi trở lên) và Nghị định 356/2025/NĐ-CP.
 - [x] Triển khai thật trên 2 máy trong mạng LAN (`192.168.1.13:8443` ↔ `LAPTOP-0JU4CRUD`) bằng `OGK-Setup.exe`: ghép đôi, xuất báo cáo CSV, chặn/mở chặn `chrome.exe` và `facebook.com` qua DNS cổng 53 thật, gửi/duyệt yêu cầu của trẻ, xem 3 màn hình minh bạch, nhật ký kiểm toán, và gỡ cài đặt bằng mật khẩu phụ huynh khôi phục DNS & tường lửa (ghi lại trong `demo/video.mp4`, dài 6 phút 39 giây).
 
@@ -35,9 +36,8 @@ Những việc **chưa** được kiểm chứng đầy đủ và nhóm cần ho
 
 - [ ] Kiểm chứng chạy dịch vụ trên tài khoản **Standard** của trẻ và khởi động lại máy.
 - [ ] Khóa máy thật khi hết hạn mức 3 phút / ngoài lịch; Tray UI tự mở lại khi bị kết thúc; agent tự dừng khi không hiển thị được biểu tượng.
-- [ ] Kịch bản đổi tên `notepad.exe` → `game.exe` trên máy thật.
 - [ ] Sai số đếm giờ so với đồng hồ bấm tay (≤ ±30 giây/giờ) và kịch bản lùi đồng hồ 3 giờ trên máy thật.
-- [ ] Các phép đo M4 trên hai máy thật (CPU/RAM rảnh & cao điểm, DNS cổng 53, độ trễ chính sách và lệnh khẩn ≥ 30 mẫu), kịch bản M5 (mất mạng, tắt máy chủ, tắt agent), hành vi sau khi máy ngủ (M6), thử nghiệm 10 đường vòng M3, và 4 ảnh chụp Wireshark M1.
+- [ ] Các phép đo M4 trên hai máy thật / Windows Service (CPU/RAM cao điểm 20 tab + 5 app, DNS cổng 53 thật, độ trễ chính sách & lệnh khẩn 30 mẫu qua mạng LAN), kịch bản M5 (mất mạng, tắt agent trên Windows Service), hành vi sau khi máy ngủ (M6), thử nghiệm 9 đường vòng còn lại ở M3, và 4 ảnh chụp Wireshark M1.
 
 ## 4. Cam kết
 
