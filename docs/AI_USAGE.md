@@ -29,16 +29,15 @@ Những việc nhóm đã tự chạy và kiểm chứng trên máy phát triể
 - [x] Chạy thử agent ở chế độ console (`--dry-lock`) trên một máy: DNS proxy ở cổng thử `127.0.0.1:15353` (chặn tên miền bị cấm, SafeSearch cho Google, NXDOMAIN cho canary DoH, miễn chặn miền giáo dục và Tổng đài 111).
 - [x] Chạy công cụ đo `tools/measure.py` đo độ trễ DNS (60 mẫu qua router và 60 mẫu qua agent cổng 15353) và đo CPU/RAM của tiến trình agent trong chế độ console.
 - [x] Đối chiếu trích dẫn pháp lý Chương 7 với Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15 (Điều 24, khoản 2: mốc từ đủ 07 tuổi trở lên) và Nghị định 356/2025/NĐ-CP.
+- [x] Triển khai thật trên 2 máy trong mạng LAN (`192.168.1.13:8443` ↔ `LAPTOP-0JU4CRUD`) bằng `OGK-Setup.exe`: ghép đôi, xuất báo cáo CSV, chặn/mở chặn `chrome.exe` và `facebook.com` qua DNS cổng 53 thật, gửi/duyệt yêu cầu của trẻ, xem 3 màn hình minh bạch, nhật ký kiểm toán, và gỡ cài đặt bằng mật khẩu phụ huynh khôi phục DNS & tường lửa (ghi lại trong `demo/video.mp4`, dài 6 phút 39 giây).
 
-Những việc **chưa** được kiểm chứng trên máy ảo/hai máy thật và nhóm cần hoàn tất trước khi nộp bản cuối:
+Những việc **chưa** được kiểm chứng đầy đủ và nhóm cần hoàn tất trước khi nộp bản cuối:
 
-- [ ] Cài dịch vụ thật bằng `install.ps1` / `OGK-Setup.exe` trên máy Windows sạch (quyền Administrator), khởi động lại máy, đăng nhập bằng tài khoản Standard của trẻ.
-- [ ] DNS proxy ở cổng 53 thật, đổi DNS card mạng, luật tường lửa, khôi phục DNS khi gỡ cài đặt.
-- [ ] Khóa máy thật khi hết hạn mức / ngoài lịch; Tray UI tự mở lại khi bị kết thúc; agent tự dừng khi không hiển thị được biểu tượng.
+- [ ] Kiểm chứng chạy dịch vụ trên tài khoản **Standard** của trẻ và khởi động lại máy.
+- [ ] Khóa máy thật khi hết hạn mức 3 phút / ngoài lịch; Tray UI tự mở lại khi bị kết thúc; agent tự dừng khi không hiển thị được biểu tượng.
 - [ ] Kịch bản đổi tên `notepad.exe` → `game.exe` trên máy thật.
-- [ ] Sai số đếm giờ so với đồng hồ bấm tay (≤ ±30 giây/giờ).
-- [ ] Các phép đo M4 trên hai máy thật (kèm CPU/RAM lúc cao điểm, độ trễ chính sách và lệnh khẩn 30 mẫu), kịch bản M5 (mất mạng, tắt máy chủ, tắt agent), hành vi sau khi máy ngủ (M6), thử nghiệm 10 đường vòng M3, và 4 ảnh chụp Wireshark M1.
-- [ ] Quay video demo 5–7 phút (`demo/video.mp4`).
+- [ ] Sai số đếm giờ so với đồng hồ bấm tay (≤ ±30 giây/giờ) và kịch bản lùi đồng hồ 3 giờ trên máy thật.
+- [ ] Các phép đo M4 trên hai máy thật (CPU/RAM rảnh & cao điểm, DNS cổng 53, độ trễ chính sách và lệnh khẩn ≥ 30 mẫu), kịch bản M5 (mất mạng, tắt máy chủ, tắt agent), hành vi sau khi máy ngủ (M6), thử nghiệm 10 đường vòng M3, và 4 ảnh chụp Wireshark M1.
 
 ## 4. Cam kết
 
