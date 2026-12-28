@@ -20,7 +20,7 @@
 | `data/domain_categories.csv`, `tests/data/test_domains.csv` | AI soạn | Nhóm kiểm chứng bộ 60 tên miền nghiệm thu qua cổng 53 thật (chặn đúng 30/30, cho qua đúng 30/30) |
 | `README.md`, `docs/PRIVACY.md`, `docs/THREATMODEL.md` | AI soạn bản nháp | Nhóm rà soát nội dung và đối chiếu điều luật thực tế |
 | `docs/BaoCao.docx`, `docs/BaoCaoKyThuatMang.pdf`, danh sách sửa báo cáo | AI soạn bản thảo & danh sách rà soát | Nhóm tự cài đặt, tự chạy đo và bắt gói `.pcap` trên hai máy thật, đối chiếu văn bản pháp luật (Luật 91/2025/QH15 Điều 24, Nghị định 356/2025/NĐ-CP), điền trung thực kết quả đo và các hạn chế phát hiện được |
-| Video giải thích (`OGK_giai_thich.mp4`) & Video demo (`demo/video.mp4`, 7 phút 49 giây) | AI soạn video giải thích; hỗ trợ cắt ghép, dựng lại từ bản 4K & phụ đề Whisper cho video demo | Nhóm tự quay trên hai máy thật (có giới thiệu nhóm và cảnh hết giờ khóa máy) và tự thuyết minh bằng giọng thật |
+| Video giải thích (`OGK_giai_thich.mp4`) & Video demo (`demo/video.mp4`, 8 phút 24 giây) | AI soạn video giải thích; hỗ trợ cắt ghép, dựng lại từ bản 4K & phụ đề Whisper cho video demo | Nhóm tự quay trên hai máy thật (có giới thiệu nhóm và cảnh hết giờ khóa máy) và tự thuyết minh bằng giọng thật |
 
 ## 3. Đã kiểm chứng ra sao
 
