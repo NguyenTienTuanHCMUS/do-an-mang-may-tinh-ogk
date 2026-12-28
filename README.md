@@ -24,7 +24,7 @@ MÁY CỦA TRẺ (Windows 10/11)                      MÁY CHỦ (LAN hoặc VPS
 | `dashboard/` | Giao diện web của phụ huynh (Jinja2 + JS thuần, không tải gì từ bên thứ ba) |
 | `agent/` | OGK-Agent: dịch vụ Windows + Tray UI cho trẻ + bộ cài |
 | `data/domain_categories.csv` | Bảng phân loại 242 tên miền theo 6 nhóm |
-| `tests/` | 35 unit test + 9 kịch bản tích hợp, `tests/data/test_domains.csv` là bộ tên miền nghiệm thu |
+| `tests/` | 37 unit test + 9 kịch bản tích hợp, `tests/data/test_domains.csv` là bộ tên miền nghiệm thu |
 | `docs/` | PRIVACY, THREATMODEL, AI_USAGE, bản nháp báo cáo và phụ lục M1–M6 |
 | `tools/measure.py` | Đo độ trễ DNS (p50/p95), CPU/RAM của agent cho phụ lục M4 |
 | `tools/build_exe.py` | Đóng gói bộ cài `dist/OGK-Setup.exe` cho máy trẻ |

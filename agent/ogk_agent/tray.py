@@ -9,6 +9,7 @@ import os
 import queue
 import sys
 import threading
+import time
 import tkinter as tk
 import urllib.request
 from tkinter import messagebox, ttk
@@ -51,6 +52,7 @@ class TrayApp:
         self.banner: tk.Toplevel | None = None
         self._lock_cooldown = 0
         self._greeted = False
+        self._tick_due = False
         style = ttk.Style(self.root)
         style.configure("TButton", font=(FONT, 11), padding=6)
         style.configure("Big.TButton", font=(FONT, 12, "bold"), padding=10)
@@ -128,6 +130,7 @@ class TrayApp:
 
     # ---------- vòng lặp mỗi giây ----------
     def tick(self) -> None:
+        self._tick_due = False
         while True:
             try:
                 self.queue.get_nowait()()
@@ -152,7 +155,6 @@ class TrayApp:
             self.apply_state(st)
         self.update_icon()
         self.refresh_status_window()
-        self.root.after(1000, self.tick)
 
     def apply_state(self, st: dict) -> None:
         if st["state"] == "grace":
@@ -450,9 +452,24 @@ class TrayApp:
             print("Không hiển thị được biểu tượng khay:", exc, file=sys.stderr)
             self.call("POST", "/tick", {"icon_ok": False, "pid": os.getpid()})
             return 3
-        self.root.after(200, self.tick)
+        self.root.bind("<<Tick>>", lambda _: self.tick())
+        threading.Thread(target=self._beat, daemon=True).start()
         self.root.mainloop()
         return 0
+
+    def _beat(self) -> None:
+        """Nhịp mỗi giây. Không dùng root.after: Tcl hẹn theo giờ Windows nên lùi giờ là Tray UI đứng im,
+        dịch vụ tưởng biểu tượng đã mất và tự dừng."""
+        while True:
+            time.sleep(1)
+            if self._tick_due:  # nhịp trước chưa chạy: không dồn thêm
+                continue
+            self._tick_due = True
+            try:
+                # when="tail": không chờ xử lý xong, nên hộp thông báo đang mở cũng không chặn nhịp sau.
+                self.root.event_generate("<<Tick>>", when="tail")
+            except (RuntimeError, tk.TclError):  # cửa sổ chính chưa sẵn sàng hoặc đã đóng
+                self._tick_due = False
 
 
 def main() -> int:

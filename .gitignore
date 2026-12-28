@@ -17,3 +17,7 @@ dist/
 OGK_giai_thich.mp4
 OGK_giai_thich.srt
 .vs/
+
+# Cảnh quay thô của video demo (có thông tin cá nhân chưa che)
+OGK_video_demo/
+demo/video*
